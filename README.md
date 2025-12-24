@@ -1,166 +1,68 @@
-# ديوانك – Diwenek  
-### Digital Arabic Poetry Cards Application
+# Diwenek - Your Digital Poetry Companion
+
+Diwenek is a premier mobile application designed for Arabic poetry enthusiasts. It serves as your personal digital anthology, allowing you to discover, extract, and preserve beautiful poetry with elegance and ease. Whether it's a verse you found on TikTok or a poem in an image, Diwenek helps you turn it into a masterpiece.
 
 ---
 
-## 🧠 نظرة عامة
+## ✨ Key Features
 
-**ديوانك (Diwenek)** هو تطبيق موبايل عربي (RTL) مخصص لعشّاق الشعر العربي.  
-يهدف إلى تحويل المقاطع الشعرية الموجودة في الصور أو الفيديوهات (خصوصًا TikTok) إلى **بطاقات شعرية أنيقة** يمكن حفظها، تخصيصها، وتنظيمها في مجموعات شخصية.
+### 🖋️ AI Poetry Extraction
+Effortlessly extract Arabic verses from **images** and **videos** (including TikTok links). Our advanced technology recognizes text and prepares it for formatting instantly.
 
-التطبيق يمثّل **ديوانًا شعريًا رقميًا حديثًا** يجمع بين الجمال البصري، العمق الأدبي، وسهولة الاستخدام.
+### 🎨 Smart Layout & Customization
+- **Smart Poetry Layout**: Automatically arranges verses into perfect Sadr (first hemistich) and Ajuz (second hemistich) alignment.
+- **Rich Customization**: Choose from premium Arabic fonts (Amiri, Cairo, etc.), adjust colors, sizes, and apply beautiful backgrounds.
 
----
+### 📚 Personal Collections
+Organize your favorite poems into custom **Collections**. Keep your "Wisdom", "Love", or "Pre-Islamic" poetry neatly sorted and accessible.
 
-## 🎯 أهداف التطبيق
+### 🌙 Elegant Dark Mode
+Enjoy a reading and editing experience that is easy on the eyes, with a fully optimized dark mode that transforms the entire application's aesthetic.
 
-- استخراج الشعر العربي من:
-  - الصور
-  - الفيديوهات (لقطات TikTok)
-- عرض النص الشعري بخطوط عربية جميلة
-- إنشاء بطاقات شعرية قابلة للتخصيص
-- حفظ البطاقات في مجموعات (Collections)
-- تجربة استخدام هادئة، جمالية، وعاطفية
-
----
-
-## 🧭 الفئة المستهدفة
-
-- محبّو الشعر العربي
-- مستخدمو TikTok وInstagram المهتمون بالمحتوى الأدبي
-- الكُتّاب، الشعراء، والقرّاء
-- أي شخص يرغب في حفظ أبيات شعرية بطريقة جميلة ومنظمة
+### 📤 Share Your Art
+Export your designed poetry cards in high quality and share them directly to social media or with friends.
 
 ---
 
-## 📱 الشاشات الرئيسية (Screens)
+## 🚀 How It Works
 
-التصميم **نهائي** ومتوفر على شكل صور داخل مجلد `design/`.
+1.  **Import**: Upload an image or paste a video link.
+2.  **Extract**: Let the app identify the verses.
+3.  **Customize**: Edit the text, choose your style, and format the card.
+4.  **Save & Share**: Add it to your collection or share it with the world.
 
-1. الشاشة الرئيسية – الرئيسية
-2. شاشة إضافة محتوى
-3. شاشة معاينة الاستخراج من صورة
-4. شاشة معاينة الاستخراج من فيديو
-5. شاشة نتائج الاستخراج
-6. شاشة تخصيص البطاقة الشعرية
-7. شاشة بطاقاتي
-8. شاشة مجموعاتي
-9. شاشة الملف الشخصي
+---
+---
 
-⚠️ **مهم جدًا**:  
-صور التصميم هي **المرجع البصري الوحيد**.  
-لا يُسمح بأي اجتهاد أو تغيير في الواجهة دون الرجوع إليها.
+# ديوانك - رفيقك الشعري الرقمي
+
+ديوانك هو تطبيق متميز صُمم خصيصاً لعشاق الشعر العربي. يمثل التطبيق ديوانك الرقمي الشخصي الذي يتيح لك اكتشاف، استخراج، وحفظ أجمل الأبيات الشعرية بأناقة وسهولة. سواء كانت قصيدة أعجبتك في فيديو مقتطف أو صورة، يساعدك "ديوانك" على تحويلها إلى لوحة فنية.
 
 ---
 
-## 🖼️ مجلد التصميم
+## ✨ الميزات الرئيسية
 
-Diwenek/
-│
-├── design/
-│ ├── home_screen.png
-│ ├── my_cards_screen.png
-│ ├── my_collections_screen.png
-│ ├── my_profile_screen.png
-│ ├── add_content_screen.png
-│ ├── extract_image_preview.png
-│ ├── extract_video_preview.png
-│ ├── extraction_results.png
-│ ├── poem_card_customization.png
-│
-└── README.md
+### 🖋️ استخراج الشعر بالذكاء الاصطناعي
+استخرج الأبيات الشعرية بسهولة من **الصور** و **الفيديوهات** (بما في ذلك روابط تيك توك). تقنيتنا المتقدمة تتعرف على النصوص وتجهزها للتنسيق فوراً.
 
----
+### 🎨 التنسيق الذكي والتخصيص
+- **تنسيق الشعر الذكي**: ترتيب تلقائي للأبيات بمحاذاة مثالية للصدر والعجز.
+- **تخصيص غني**: اختر من بين أجمل الخطوط العربية (الأميري، كايرو، وغيرها)، وعدّل الألوان والأحجام، وأضف خلفيات خلابة.
 
-## 🎨 نظام التصميم (Design System)
+### 📚 المجموعات الشخصية
+نظّم قصائدك المفضلة في **مجموعات** مخصصة. احتفظ بقصائد "الحكمة"، "الغزل"، أو "الشعر الجاهلي" مرتبة وسهلة الوصول.
 
-### 🎨 الألوان
-- اللون الأساسي: `#07249c`
-- ألوان ثانوية: درجات الأزرق والرمادي الهادئة
-- خلفيات فاتحة + دعم الوضع الليلي (Dark Mode)
+### 🌙 الوضع الداكن الأنيق
+تمتع بتربة قراءة وتصميم مريحة للعين، مع دعم كامل للوضع الداكن الذي يضفي طابعاً جمالياً فريداً على التطبيق.
 
-### ✍️ الخطوط
-- **Cairo** → عناصر الواجهة (UI)
-- **Amiri** أو **Noto Naskh Arabic** → النصوص الشعرية
-
-### 🧩 الستايل العام
-- تصميم Minimal & Premium
-- بطاقات بحواف دائرية
-- ظلال خفيفة وناعمة
-- مسافات مريحة (Spacing)
-- تركيز على القراءة والهدوء البصري
+### 📤 شارك إبداعك
+صدّر بطاقاتك الشعرية بجودة عالية وشاركها مباشرة على وسائل التواصل الاجتماعي أو مع الأصدقاء.
 
 ---
 
-## 🔁 تجربة المستخدم (User Flow)
+## 🚀 كيف يعمل؟
 
-1. المستخدم يضيف صورة أو رابط فيديو
-2. التطبيق يعرض معاينة للاستخراج
-3. يتم استخراج النص الشعري
-4. المستخدم يختار النص أو يعدّله
-5. تخصيص البطاقة:
-   - خط
-   - حجم
-   - محاذاة
-   - خلفية
-6. حفظ البطاقة
-7. إضافتها إلى مجموعة (Collection)
-
----
-
-## 🛠️ التقنيات المعتمدة (Flutter)
-
-> ⚠️ هذا المشروع **Flutter فقط** (ليس Web).
-
-- Flutter (Material 3)
-- Dart
-- Clean Architecture + MVVM
-- Riverpod (إدارة الحالة)
-- go_router (التنقل)
-- google_fonts (الخطوط العربية)
-- flutter_localizations + intl (RTL والعربية)
-- Animations (AnimationController, Tween, Curves)
-- Mock Services (بدون Backend حقيقي حاليًا)
-
----
-
-## 🌍 اللغة والاتجاه
-
-- التطبيق **باللغة العربية فقط**
-- دعم RTL إلزامي في جميع الشاشات
-- لا توجد لغة ثانية في هذه المرحلة
-
----
-
-## ⚙️ ملاحظات تقنية مهمة للذكاء الاصطناعي
-
-- لا يوجد Backend حقيقي حاليًا
-- جميع البيانات Mocked
-- لا يتم تنفيذ OCR أو Video Processing في هذه المرحلة
-- التركيز الكامل على **Frontend + UX + UI**
-- كل شاشة يتم تنفيذها بناءً على صورة التصميم المقابلة
-
----
-
-## 🚫 قيود صارمة
-
-- ❌ لا تغيير في التصميم
-- ❌ لا اجتهاد بصري
-- ❌ لا خلط Web / Mobile
-- ❌ لا إضافة ميزات غير مذكورة
-
----
-
-## ✅ ملاحظة نهائية (مهمة جدًا)
-
-⚠️ **هذا الملف هو المرجع الوحيد لتجربة المستخدم والتصميم**  
-⚠️ **أي اختلاف بصري أو سلوكي يعتبر خطأ**
-
----
-
-## 📌 اسم المشروع
-
-- اسم المشروع التقني (Repo): **Diwenek**
-- الاسم الظاهر للمستخدم: **ديوانك**
-
----
+1.  **استيراد**: ارفع صورة أو ألصق رابط فيديو.
+2.  **استخراج**: دع التطبيق يتعرف على الأبيات.
+3.  **تخصيص**: عدّل النص، اختر أسلوبك، ونسّق البطاقة.
+4.  **حفظ ومشاركة**: أضف البطاقة لمجموعتك أو شاركها مع العالم.
