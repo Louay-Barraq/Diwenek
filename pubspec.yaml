@@ -1,0 +1,40 @@
+name: diwenek
+description: "ديوانك"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # UI & Assets
+  cupertino_icons: ^1.0.2
+  google_fonts: ^6.1.0
+  flutter_svg: ^2.0.9
+  
+  # State Management & Architecture
+  flutter_riverpod: ^2.4.9
+  go_router: ^13.0.0
+  equatable: ^2.0.5
+  dartz: ^0.10.1
+  
+  # Utilities
+  intl: any
+  uuid: ^4.5.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  
+  # assets:
+  #   - assets/images/
