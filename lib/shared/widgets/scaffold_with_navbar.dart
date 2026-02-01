@@ -50,11 +50,31 @@ class MainScaffoldWithNavBar extends StatelessWidget {
     // Define the tab items in visual RTL order for the BottomAppBar
     // Home (الرئيسية), Collections (مجموعاتي), ADD, My Cards (بطاقاتي), Profile (الملف)
     final List<Map<String, dynamic>> tabs = [
-      {'label': 'الرئيسية', 'icon': Icons.home_rounded, 'selectedIcon': Icons.home_rounded, 'path': '/'},
-      {'label': 'مجموعاتي', 'icon': Icons.grid_view_rounded, 'selectedIcon': Icons.grid_view_rounded, 'path': '/collections'},
+      {
+        'label': 'الرئيسية',
+        'icon': Icons.home_rounded,
+        'selectedIcon': Icons.home_rounded,
+        'path': '/'
+      },
+      {
+        'label': 'مجموعاتي',
+        'icon': Icons.grid_view_rounded,
+        'selectedIcon': Icons.grid_view_rounded,
+        'path': '/collections'
+      },
       // The FAB will be in the middle, so these are actually branches 0, 1, 2, 3
-      {'label': 'بطاقاتي', 'icon': Icons.layers_outlined, 'selectedIcon': Icons.layers_rounded, 'path': '/my-cards'},
-      {'label': 'الملف', 'icon': Icons.person_outline_rounded, 'selectedIcon': Icons.person_rounded, 'path': '/profile'},
+      {
+        'label': 'بطاقاتي',
+        'icon': Icons.layers_outlined,
+        'selectedIcon': Icons.layers_rounded,
+        'path': '/my-cards'
+      },
+      {
+        'label': 'الملف',
+        'icon': Icons.person_outline_rounded,
+        'selectedIcon': Icons.person_rounded,
+        'path': '/profile'
+      },
     ];
 
     // Determine the current index for the actual Nav Bar items (excluding FAB)
@@ -72,7 +92,8 @@ class MainScaffoldWithNavBar extends StatelessWidget {
       body: navigationShell,
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
-        onPressed: () => context.goNamed('addContent'), // Navigate to Add Content Screen
+        onPressed: () =>
+            context.goNamed('addContent'), // Navigate to Add Content Screen
         backgroundColor: const Color(0xFF0D47A1), // Deep Blue to match design
         shape: const CircleBorder(),
         elevation: 4,
@@ -81,7 +102,8 @@ class MainScaffoldWithNavBar extends StatelessWidget {
       bottomNavigationBar: BottomAppBar(
         shape: const CircularNotchedRectangle(),
         notchMargin: 10.0,
-        color: Theme.of(context).bottomAppBarTheme.color ?? Theme.of(context).colorScheme.surface,
+        color: Theme.of(context).bottomAppBarTheme.color ??
+            Theme.of(context).colorScheme.surface,
         surfaceTintColor: Theme.of(context).bottomAppBarTheme.surfaceTintColor,
         elevation: 10,
         shadowColor: Colors.black.withOpacity(0.2),
@@ -89,22 +111,27 @@ class MainScaffoldWithNavBar extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             // Home and Collections on the right in RTL
-            Expanded(child: _buildNavItem(context, 0, tabs[0], currentNavBarIndex)),
-            Expanded(child: _buildNavItem(context, 1, tabs[1], currentNavBarIndex)),
+            Expanded(
+                child: _buildNavItem(context, 0, tabs[0], currentNavBarIndex)),
+            Expanded(
+                child: _buildNavItem(context, 1, tabs[1], currentNavBarIndex)),
             const SizedBox(width: 48), // Space for FAB
             // My Cards and Profile on the left in RTL
-            Expanded(child: _buildNavItem(context, 2, tabs[2], currentNavBarIndex)),
-            Expanded(child: _buildNavItem(context, 3, tabs[3], currentNavBarIndex)),
+            Expanded(
+                child: _buildNavItem(context, 2, tabs[2], currentNavBarIndex)),
+            Expanded(
+                child: _buildNavItem(context, 3, tabs[3], currentNavBarIndex)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildNavItem(BuildContext context, int index, Map<String, dynamic> item, int currentNavBarIndex) {
+  Widget _buildNavItem(BuildContext context, int index,
+      Map<String, dynamic> item, int currentNavBarIndex) {
     final isSelected = index == currentNavBarIndex;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+
     // In dark mode, unselected items should be light grey, not faded
     // Color Logic:
     // Dark Mode: Active = White, Inactive = White70
@@ -133,7 +160,9 @@ class MainScaffoldWithNavBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              isSelected ? (item['selectedIcon'] as IconData) : (item['icon'] as IconData),
+              isSelected
+                  ? (item['selectedIcon'] as IconData)
+                  : (item['icon'] as IconData),
               color: color,
               size: 22,
             ),
@@ -158,11 +187,16 @@ class MainScaffoldWithNavBar extends StatelessWidget {
   // Helper to map tab path to GoRouter branch index
   int _getGoRouterBranchIndex(String path) {
     switch (path) {
-      case '/': return 0; // Home
-      case '/collections': return 1; // Collections
-      case '/my-cards': return 2; // My Cards
-      case '/profile': return 3; // Profile
-      default: return -1;
+      case '/':
+        return 0; // Home
+      case '/collections':
+        return 1; // Collections
+      case '/my-cards':
+        return 2; // My Cards
+      case '/profile':
+        return 3; // Profile
+      default:
+        return -1;
     }
   }
 }

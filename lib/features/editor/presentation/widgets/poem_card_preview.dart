@@ -12,6 +12,9 @@ class PoemCardPreview extends StatelessWidget {
   final double aspectRatio;
   final bool enableSmartLayout;
   final bool isBold;
+  final double lineSpacing;
+  final String? poetName;
+  final bool showPoet;
 
   const PoemCardPreview({
     super.key,
@@ -25,6 +28,9 @@ class PoemCardPreview extends StatelessWidget {
     this.watermarkColor = Colors.grey,
     this.enableSmartLayout = false,
     this.isBold = false,
+    this.lineSpacing = 1.6,
+    this.poetName,
+    this.showPoet = false,
   });
 
   TextStyle get _textStyle {
@@ -97,20 +103,47 @@ class PoemCardPreview extends StatelessWidget {
                 padding: const EdgeInsets.all(32.0),
                 child: enableSmartLayout
                     ? _buildSmartLayout(context)
-                    : Text(
-                        poemText,
-                        textAlign: textAlign,
-                        style: _textStyle.copyWith(
-                          fontSize: fontSize,
-                          color: textColor,
-                          height: 1.6,
-                          fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-                        ),
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: poemText.split('\n').map((line) {
+                          return Padding(
+                            padding: EdgeInsets.only(bottom: 12.0 * lineSpacing),
+                            child: Text(
+                              line.trim(),
+                              textAlign: textAlign,
+                              style: _textStyle.copyWith(
+                                fontSize: fontSize,
+                                color: textColor,
+                                height: 1.4,
+                                fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
+                              ),
+                            ),
+                          );
+                        }).toList(),
                       ),
               ),
             ),
 
-            // Watermark / Footer
+            // Poet Name (Top Center)
+            if (showPoet && poetName != null && poetName!.isNotEmpty)
+              Positioned(
+                top: 24,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Text(
+                    poetName!,
+                    style: GoogleFonts.cairo(
+                      fontSize: 12,
+                      color: watermarkColor,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              ),
+
+            // Watermark / Footer (Bottom Center)
             Positioned(
               bottom: 24,
               left: 0,
@@ -145,14 +178,14 @@ class PoemCardPreview extends StatelessWidget {
         if (parts.length < 2) {
           // Single part verse, just render text
           return Padding(
-            padding: const EdgeInsets.only(bottom: 12.0),
+            padding: EdgeInsets.only(bottom: 12.0 * lineSpacing),
             child: Text(
               verse.trim(),
               textAlign: TextAlign.center,
               style: _textStyle.copyWith(
                 fontSize: fontSize,
                 color: textColor,
-                height: 1.6,
+                height: 1.4,
                 fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
               ),
             ),
@@ -166,7 +199,7 @@ class PoemCardPreview extends StatelessWidget {
         if (isVertical) {
           // STACKED LAYOUT (for 9:16)
           return Padding(
-            padding: const EdgeInsets.only(bottom: 16.0),
+            padding: EdgeInsets.only(bottom: 16.0 * lineSpacing),
             child: Column(
               children: [
                 Text(
@@ -175,6 +208,7 @@ class PoemCardPreview extends StatelessWidget {
                   style: _textStyle.copyWith(
                       fontSize: fontSize,
                       color: textColor,
+                      height: 1.4,
                       fontWeight: isBold ? FontWeight.bold : FontWeight.normal),
                 ),
                 Text(
@@ -183,6 +217,7 @@ class PoemCardPreview extends StatelessWidget {
                   style: _textStyle.copyWith(
                       fontSize: fontSize,
                       color: textColor,
+                      height: 1.4,
                       fontWeight: isBold ? FontWeight.bold : FontWeight.normal),
                 ),
               ],
@@ -191,27 +226,29 @@ class PoemCardPreview extends StatelessWidget {
         } else {
           // SIDE-BY-SIDE LAYOUT (Standard) - Equal 50-50 width
           return Padding(
-            padding: const EdgeInsets.only(bottom: 8.0),
+            padding: EdgeInsets.only(bottom: 8.0 * lineSpacing),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     sadr,
-                    textAlign: TextAlign.center, // Centered for balance
+                    textAlign: TextAlign.center,
                     style: _textStyle.copyWith(
                         fontSize: fontSize,
                         color: textColor,
+                        height: 1.4,
                         fontWeight: isBold ? FontWeight.bold : FontWeight.normal),
                   ),
                 ),
-                SizedBox(width: fontSize * 0.5), // Smaller gap
+                SizedBox(width: fontSize * 0.5),
                 Expanded(
                   child: Text(
                     ajuz,
-                    textAlign: TextAlign.center, // Centered for balance
+                    textAlign: TextAlign.center,
                     style: _textStyle.copyWith(
                         fontSize: fontSize,
                         color: textColor,
+                        height: 1.4,
                         fontWeight: isBold ? FontWeight.bold : FontWeight.normal),
                   ),
                 ),

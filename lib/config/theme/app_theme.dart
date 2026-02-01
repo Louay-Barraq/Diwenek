@@ -147,7 +147,7 @@ class AppTheme {
       colorScheme: ColorScheme.fromSeed(
         seedColor: primaryColor,
         brightness: Brightness.dark,
-        primary: primaryColor,
+        primary: secondaryColor,
         secondary: secondaryColor,
         surface: darkSurface,
         background: darkBackground,

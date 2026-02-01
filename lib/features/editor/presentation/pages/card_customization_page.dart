@@ -1,16 +1,37 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../widgets/poem_card_preview.dart';
+import 'package:screenshot/screenshot.dart';
+import 'package:gal/gal.dart';
+import 'package:uuid/uuid.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:diwenek/features/editor/presentation/widgets/poem_card_preview.dart';
+import 'package:diwenek/features/extraction/domain/entities/poem_entity.dart';
+import 'package:diwenek/features/auth/presentation/providers/auth_provider.dart';
+import 'package:diwenek/features/library/domain/entities/poem_card_entity.dart';
+import 'package:diwenek/features/library/presentation/providers/card_provider.dart';
 
-class CardCustomizationPage extends StatefulWidget {
-  const CardCustomizationPage({super.key});
+class CardCustomizationPage extends ConsumerStatefulWidget {
+  final PoemEntity? initialPoem;
+  final String? initialPoemText;
+  final PoemCardEntity? existingCard;
+
+  const CardCustomizationPage({
+    super.key,
+    this.initialPoem,
+    this.initialPoemText,
+    this.existingCard,
+  });
 
   @override
-  State<CardCustomizationPage> createState() => _CardCustomizationPageState();
+  ConsumerState<CardCustomizationPage> createState() =>
+      _CardCustomizationPageState();
 }
 
-class _CardCustomizationPageState extends State<CardCustomizationPage>
+class _CardCustomizationPageState extends ConsumerState<CardCustomizationPage>
     with SingleTickerProviderStateMixin {
   // State
   String _selectedFont = 'أميري';
@@ -20,7 +41,10 @@ class _CardCustomizationPageState extends State<CardCustomizationPage>
   Color _watermarkColor = Colors.grey;
   double _aspectRatio = 4 / 5;
   bool _enableSmartLayout = true;
-  bool _isBold = false; // Bold toggle
+  bool _isBold = false;
+  double _lineSpacing = 1.6;
+  bool _showPoet = false;
+  String? _poetName;
 
   // Panel height (as fraction of screen height)
   double _panelHeightFraction = 0.45; // 45% of screen
@@ -28,8 +52,10 @@ class _CardCustomizationPageState extends State<CardCustomizationPage>
   final double _maxPanelFraction = 0.65; // ~65% max
 
   // Sample poem with double spaces for Shatr splitting
-  final String _poemText =
-      'ألا ليت الشباب يعود يوماً   فأخبره بما فعل المشيب\nوليت اللذة كانت تدوم  ولكن كل ما فيها كذوب';
+  late String _poemText;
+  final ScreenshotController _screenshotController = ScreenshotController();
+  bool _isSaving = false;
+  bool _hasSaved = false;
 
   late TabController _tabController;
   final List<String> _fonts = ['أميري', 'شهرزاد', 'نسخ', 'كايرو'];
@@ -38,6 +64,29 @@ class _CardCustomizationPageState extends State<CardCustomizationPage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+
+    if (widget.existingCard != null) {
+      final card = widget.existingCard!;
+      _selectedFont = card.fontName;
+      _fontSize = card.fontSize;
+      _backgroundColor = Color(card.backgroundColorValue);
+      _textColor = Color(card.textColorValue);
+      _aspectRatio = card.aspectRatio;
+      _enableSmartLayout = card.enableSmartLayout;
+      _isBold = card.isBold;
+      _lineSpacing = card.lineSpacing;
+      _poemText = card.poemText;
+      _showPoet = card.showPoet;
+      _poetName = card.poetName;
+    } else if (widget.initialPoem != null) {
+      _poemText = widget.initialPoem!.verses
+          .map((v) => '${v.sadr}   ${v.ajuz}')
+          .join('\n');
+      _poetName = widget.initialPoem!.poet;
+    } else {
+      _poemText = widget.initialPoemText ??
+          'ألا ليت الشباب يعود يوماً   فأخبره بما فعل المشيب\nوليت اللذة كانت تدوم  ولكن كل ما فيها كذوب';
+    }
   }
 
   @override
@@ -69,19 +118,25 @@ class _CardCustomizationPageState extends State<CardCustomizationPage>
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.contain,
-                  child: SizedBox(
-                    width: 400, // Fixed internal size
-                    height: 400 / _aspectRatio,
-                    child: PoemCardPreview(
-                      poemText: _poemText,
-                      fontName: _selectedFont,
-                      fontSize: _fontSize,
-                      isBold: _isBold,
-                      backgroundColor: _backgroundColor,
-                      aspectRatio: _aspectRatio,
-                      textColor: _textColor,
-                      watermarkColor: _watermarkColor,
-                      enableSmartLayout: _enableSmartLayout,
+                  child: Screenshot(
+                    controller: _screenshotController,
+                    child: SizedBox(
+                      width: 400, // Fixed internal size
+                      height: 400 / _aspectRatio,
+                      child: PoemCardPreview(
+                        poemText: _poemText,
+                        fontName: _selectedFont,
+                        fontSize: _fontSize,
+                        isBold: _isBold,
+                        backgroundColor: _backgroundColor,
+                        aspectRatio: _aspectRatio,
+                        textColor: _textColor,
+                        watermarkColor: _watermarkColor,
+                        enableSmartLayout: _enableSmartLayout,
+                        lineSpacing: _lineSpacing,
+                        poetName: _poetName,
+                        showPoet: _showPoet,
+                      ),
                     ),
                   ),
                 ),
@@ -131,7 +186,10 @@ class _CardCustomizationPageState extends State<CardCustomizationPage>
                           width: 40,
                           height: 5,
                           decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withOpacity(0.3),
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -139,78 +197,112 @@ class _CardCustomizationPageState extends State<CardCustomizationPage>
                     ),
                   ),
 
-                // Tab Bar
-                TabBar(
-                  controller: _tabController,
-                  labelColor: Theme.of(context).colorScheme.primary,
-                  unselectedLabelColor:
-                      Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-                  indicatorColor: Theme.of(context).colorScheme.primary,
-                  indicatorWeight: 3,
-                  labelStyle: GoogleFonts.cairo(fontWeight: FontWeight.bold),
-                  tabs: const [
-                    Tab(text: 'الخط', icon: Icon(Icons.text_fields)),
-                    Tab(text: 'الألوان', icon: Icon(Icons.palette_outlined)),
-                    Tab(text: 'التنسيق', icon: Icon(Icons.format_shapes)),
-                  ],
-                ),
-
-                // Tab Content (Scrollable)
-                Expanded(
-                  child: TabBarView(
+                  // Tab Bar
+                  TabBar(
                     controller: _tabController,
-                    children: [
-                      _buildFontTab(),
-                      _buildColorTab(),
-                      _buildFormatTab(),
+                    labelColor: Theme.of(context).colorScheme.primary,
+                    unselectedLabelColor: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withOpacity(0.5),
+                    indicatorColor: Theme.of(context).colorScheme.primary,
+                    indicatorWeight: 3,
+                    labelStyle: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+                    tabs: const [
+                      Tab(text: 'الخط', icon: Icon(Icons.text_fields)),
+                      Tab(text: 'الألوان', icon: Icon(Icons.palette_outlined)),
+                      Tab(text: 'التنسيق', icon: Icon(Icons.format_shapes)),
                     ],
                   ),
-                ),
 
-                // Footer Buttons (with SafeArea)
-                SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    child: Row(
+                  // Tab Content (Scrollable)
+                  Expanded(
+                    child: TabBarView(
+                      controller: _tabController,
                       children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () {},
-                            icon: Icon(Icons.share,
-                                color: Theme.of(context).colorScheme.onSurface),
-                            label: Text('مشاركة',
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface)),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              side: BorderSide(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withOpacity(0.3)),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 2,
-                          child: ElevatedButton.icon(
-                            onPressed: () => context.goNamed('myCards'),
-                            icon: const Icon(Icons.download),
-                            label: const Text('حفظ للمعرض'),
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                            ),
-                          ),
-                        ),
+                        _buildFontTab(),
+                        _buildColorTab(),
+                        _buildFormatTab(),
                       ],
                     ),
                   ),
-                ),
+
+                  // Footer Buttons (with SafeArea)
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _shareCard,
+                              icon: Icon(Icons.share,
+                                  color:
+                                      Theme.of(context).colorScheme.onSurface),
+                              label: Text('مشاركة',
+                                  style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface)),
+                              style: OutlinedButton.styleFrom(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 12),
+                                side: BorderSide(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withOpacity(0.3)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 2,
+                            child: _hasSaved
+                                ? ElevatedButton.icon(
+                                    onPressed: () => context.goNamed('home'),
+                                    icon: const Icon(Icons.home_rounded),
+                                    label:
+                                        const Text('تم الحفظ، العودة للرئيسية'),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor:
+                                          Theme.of(context).primaryColor,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 14),
+                                      elevation: 2,
+                                      shadowColor: Theme.of(context)
+                                          .primaryColor
+                                          .withOpacity(0.5),
+                                    ),
+                                  )
+                                : ElevatedButton.icon(
+                                    onPressed:
+                                        _isSaving ? null : _saveCardAsImage,
+                                    icon: _isSaving
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Colors.white),
+                                          )
+                                        : const Icon(Icons.download_rounded),
+                                    label: Text(_isSaving
+                                        ? 'جاري الحفظ...'
+                                        : 'حفظ ونشر'),
+                                    style: ElevatedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 14),
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -218,6 +310,113 @@ class _CardCustomizationPageState extends State<CardCustomizationPage>
         ],
       ),
     );
+  }
+
+  // Save card as PNG to gallery AND to Cloud
+  Future<void> _saveCardAsImage() async {
+    final user = ref.read(authStateProvider).valueOrNull;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('يرجى تسجيل الدخول لحفظ البطاقة')),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+
+    try {
+      // 1. Capture and Save to Gallery
+      final imageBytes = await _screenshotController.capture();
+      if (imageBytes != null) {
+        await Gal.putImageBytes(imageBytes);
+      }
+
+      // 2. Save to Firebase
+      await _saveToCloud(user.uid);
+
+      if (mounted) {
+        setState(() => _hasSaved = true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('تم الحفظ في المعرض والمجموعات بنجاح ✓'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('خطأ في الحفظ: ${e.toString()}'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
+  }
+
+  // Share card via system dialog
+  Future<void> _shareCard() async {
+    try {
+      // 1. Capture image
+      final imageBytes = await _screenshotController.capture();
+      if (imageBytes == null) return;
+
+      // 2. Save to temp file
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File(
+          '${tempDir.path}/diwenek_card_${DateTime.now().millisecondsSinceEpoch}.png');
+      await tempFile.writeAsBytes(imageBytes);
+
+      // 3. Share
+      await Share.shareXFiles(
+        [XFile(tempFile.path)],
+        text: 'تم تصميم هذه البطاقة باستخدام تطبيق #ديوانك ✨',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('خطأ في المشاركة: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _saveToCloud(String uid) async {
+    final isEditing = widget.existingCard != null;
+    final cardId = isEditing ? widget.existingCard!.id : const Uuid().v4();
+
+    final card = PoemCardEntity(
+      id: cardId,
+      uid: uid,
+      poemText: _poemText,
+      verses: isEditing
+          ? widget.existingCard!.verses
+          : (widget.initialPoem?.verses ?? []),
+      fontName: _selectedFont,
+      fontSize: _fontSize,
+      backgroundColorValue: _backgroundColor.value,
+      textColorValue: _textColor.value,
+      aspectRatio: _aspectRatio,
+      enableSmartLayout: _enableSmartLayout,
+      isBold: _isBold,
+      lineSpacing: _lineSpacing,
+      createdAt: isEditing ? widget.existingCard!.createdAt : DateTime.now(),
+      poetName: _poetName,
+      showPoet: _showPoet,
+    );
+
+    await ref.read(poemCardRepositoryProvider).saveCard(card);
   }
 
   // =========== FONT TAB ===========
@@ -262,7 +461,8 @@ class _CardCustomizationPageState extends State<CardCustomizationPage>
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).colorScheme.onSurface)),
             const SizedBox(width: 8),
-            Text('${_fontSize.round()}', style: TextStyle(color: Colors.grey.shade600)),
+            Text('${_fontSize.round()}',
+                style: TextStyle(color: Colors.grey.shade600)),
           ],
         ),
         Slider(
@@ -285,6 +485,20 @@ class _CardCustomizationPageState extends State<CardCustomizationPage>
           activeColor: Theme.of(context).colorScheme.primary,
           contentPadding: EdgeInsets.zero,
         ),
+
+        // Poet Name Toggle (Conditional)
+        if (_poetName != null && _poetName!.isNotEmpty)
+          SwitchListTile(
+            title: Text('إظهار اسم الشاعر',
+                style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface)),
+            subtitle: Text(_poetName!),
+            value: _showPoet,
+            onChanged: (val) => setState(() => _showPoet = val),
+            activeColor: Theme.of(context).colorScheme.primary,
+            contentPadding: EdgeInsets.zero,
+          ),
       ],
     );
   }
@@ -456,6 +670,28 @@ class _CardCustomizationPageState extends State<CardCustomizationPage>
 
         const SizedBox(height: 24),
 
+        // Verse Spacing Slider
+        Row(
+          children: [
+            Text('المسافة بين الأبيات',
+                style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface)),
+            const SizedBox(width: 8),
+            Text('${_lineSpacing.toStringAsFixed(1)}',
+                style: TextStyle(color: Colors.grey.shade600)),
+          ],
+        ),
+        Slider(
+          value: _lineSpacing,
+          min: 1.0,
+          max: 3.0,
+          divisions: 20,
+          onChanged: (val) => setState(() => _lineSpacing = val),
+        ),
+
+        const SizedBox(height: 16),
+
         // Smart Layout Toggle
         SwitchListTile(
           title: Text('تنسيق شعري ذكي',
@@ -464,8 +700,10 @@ class _CardCustomizationPageState extends State<CardCustomizationPage>
                   color: Theme.of(context).colorScheme.onSurface)),
           subtitle: Text('ترتيب الصدر والعجز تلقائياً',
               style: TextStyle(
-                  color:
-                      Theme.of(context).colorScheme.onSurface.withOpacity(0.6))),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withOpacity(0.6))),
           value: _enableSmartLayout,
           onChanged: (val) => setState(() => _enableSmartLayout = val),
           activeColor: Theme.of(context).colorScheme.primary,

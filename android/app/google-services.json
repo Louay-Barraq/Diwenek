@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "253563588410",
+    "project_id": "diwenek",
+    "storage_bucket": "diwenek.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:253563588410:android:4dc98aaef0710f2bfd8a03",
+        "android_client_info": {
+          "package_name": "com.diwenek.diwenek"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBOFrW0jov-XFfTS-pxCm_2uF088LEcX44"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

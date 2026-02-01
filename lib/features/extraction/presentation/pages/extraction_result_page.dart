@@ -127,7 +127,10 @@ class _ExtractionResultPageState extends State<ExtractionResultPage> {
                 height: 56,
                 child: ElevatedButton.icon(
                   onPressed: () {
-                    context.pushNamed('cardCustomization');
+                    context.pushNamed(
+                      'cardCustomization',
+                      extra: {'initialPoemText': _poemController.text},
+                    );
                   },
                   icon: const Icon(Icons.check_rounded),
                   label: const Text('متابعة'),

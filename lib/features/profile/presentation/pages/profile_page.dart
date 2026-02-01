@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'dart:ui';
-import '../../../../config/theme/app_theme.dart';
-import '../../../../shared/providers/data_providers.dart';
-import '../../../../domain/entities/user_entity.dart';
-import '../../../../shared/providers/theme_provider.dart';
+import 'package:diwenek/config/theme/app_theme.dart';
+import 'package:diwenek/shared/providers/theme_provider.dart';
+import 'package:diwenek/features/auth/presentation/providers/auth_provider.dart';
+import 'package:diwenek/features/library/presentation/providers/card_provider.dart';
+import 'package:diwenek/features/library/presentation/providers/collection_provider.dart';
+import 'package:diwenek/features/auth/domain/entities/user_entity.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -17,94 +18,47 @@ class ProfilePage extends ConsumerStatefulWidget {
 class _ProfilePageState extends ConsumerState<ProfilePage> {
   @override
   Widget build(BuildContext context) {
-    final userAsync = ref.watch(userProfileProvider);
+    final userAsync = ref.watch(authStateProvider);
+    final cardsAsync = ref.watch(userCardsProvider);
+    final collectionsAsync = ref.watch(userCollectionsProvider);
+    
     final currentThemeMode = ref.watch(themeProvider);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      extendBodyBehindAppBar: true, // Allow content behind app bar
       appBar: AppBar(
         title: const Text('الملف الشخصي'),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor.withOpacity(0.5),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              onPressed: () {},
-              icon: const Icon(Icons.notifications_outlined),
-              tooltip: 'الإشعارات',
-            ),
-          ),
-        ],
       ),
       body: userAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(child: Text('حدث خطأ: $err')),
-        data: (user) => Stack(
-          children: [
-            // Ambient Background
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: isDark
-                        ? [const Color(0xFF0F172A), const Color(0xFF000000)]
-                        : [const Color(0xFFF1F5F9), const Color(0xFFFFFFFF)],
-                  ),
-                ),
-              ),
-            ),
-            // Decorative Blur Circles
-            Positioned(
-              top: -100,
-              right: -50,
-              child: ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
-                child: Container(
-                  width: 300,
-                  height: 300,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withOpacity(0.2),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ),
-            
-            // Main Content
-            SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 120, 24, 100),
-              child: Column(
-                children: [
-                   // Profile Header
-                   _buildProfileHeader(user, context),
-                   
-                   const SizedBox(height: 32),
-                   
-                   // Stats
-                   _buildStatsRow(user, context),
-                   
-                   const SizedBox(height: 32),
-                   
-                   // Settings Section
-                   _buildSettingsSection(context, currentThemeMode),
-                   
-                   const SizedBox(height: 32),
-                   
-                   // Logout Button
-                   _buildLogoutButton(context),
-                ],
-              ),
-            ),
-          ],
+        data: (user) => user == null ? const SizedBox() : SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
+          child: Column(
+            children: [
+               // Profile Header
+               _buildProfileHeader(user, context),
+               
+               const SizedBox(height: 32),
+               
+               // Stats
+               _buildStatsRow(
+                 context,
+                 cardsCount: cardsAsync.valueOrNull?.length ?? 0,
+                 collectionsCount: collectionsAsync.valueOrNull?.length ?? 0,
+               ),
+               
+               const SizedBox(height: 32),
+               
+               // Settings Section
+               _buildSettingsSection(context, currentThemeMode),
+               
+               const SizedBox(height: 32),
+               
+               // Logout Button
+               _buildLogoutButton(context),
+            ],
+          ),
         ),
       ),
     );
@@ -117,11 +71,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: [
-                AppTheme.primaryColor,
-                Colors.purpleAccent.shade100,
-              ],
+            gradient: const LinearGradient(
+              colors: [AppTheme.primaryColor, Color(0xFF5C7CFA)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -136,27 +87,30 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           child: Container(
             width: 110,
             height: 110,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
+              image: user.photoUrl != null 
+                ? DecorationImage(image: NetworkImage(user.photoUrl!), fit: BoxFit.cover)
+                : null,
             ),
-            child: CircleAvatar(
-              backgroundColor: Colors.white,
-              radius: 50,
-              child: Text(
-                user.name.isNotEmpty ? user.name[0] : 'U',
-                style: GoogleFonts.notoNaskhArabic(
-                  fontSize: 48,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.primaryColor,
-                ),
-              ),
-            ),
+            child: user.photoUrl == null 
+              ? Center(
+                  child: Text(
+                    user.displayName != null && user.displayName!.isNotEmpty ? user.displayName![0] : user.email[0].toUpperCase(),
+                    style: GoogleFonts.notoNaskhArabic(
+                      fontSize: 48,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ),
+                )
+              : null,
           ),
         ),
         const SizedBox(height: 16),
         Text(
-          user.name,
+          user.displayName ?? 'مستخدم ديوانك',
           style: GoogleFonts.amiri(
             fontSize: 28,
             fontWeight: FontWeight.bold,
@@ -164,43 +118,33 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             height: 1.2,
           ),
         ),
-        // Text(
-        //   '@${user.handle}',
-        //   style: GoogleFonts.cairo(
-        //     fontSize: 14,
-        //     color: Theme.of(context).colorScheme.primary,
-        //     fontWeight: FontWeight.w600,
-        //   ),
-        // ),
+        Text(
+          user.email,
+          style: GoogleFonts.cairo(
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildStatsRow(UserEntity user, BuildContext context) {
+  Widget _buildStatsRow(BuildContext context, {required int cardsCount, required int collectionsCount}) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor.withOpacity(0.8),
+        color: Theme.of(context).cardTheme.color!.withOpacity(0.8),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: Theme.of(context).dividerColor.withOpacity(0.1),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 15,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _buildStatItem(context, user.totalCards.toString(), 'بطاقة', Icons.style_outlined),
-          Container(height: 40, width: 1, color: Theme.of(context).dividerColor),
-          _buildStatItem(context, user.totalCollections.toString(), 'مجموعات', Icons.folder_open_outlined),
-          Container(height: 40, width: 1, color: Theme.of(context).dividerColor),
-          _buildStatItem(context, user.totalLikes.toString(), 'إعجاب', Icons.favorite_border),
+          _buildStatItem(context, cardsCount.toString(), 'بطاقة', Icons.style_outlined),
+          Container(height: 40, width: 1, color: Theme.of(context).dividerColor.withOpacity(0.2)),
+          _buildStatItem(context, collectionsCount.toString(), 'مجموعات', Icons.folder_open_outlined),
         ],
       ),
     );
@@ -209,11 +153,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Widget _buildStatItem(BuildContext context, String value, String label, IconData icon) {
     return Column(
       children: [
-        Icon(icon,
-            size: 24,
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white
-                : AppTheme.primaryColor.withOpacity(0.8)),
+        Icon(icon, size: 24, color: Theme.of(context).colorScheme.primary),
         const SizedBox(height: 8),
         Text(
           value,
@@ -241,7 +181,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8.0),
           child: Text(
-            'عام',
+            'الإعدادات',
             style: GoogleFonts.cairo(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -252,7 +192,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
+            color: Theme.of(context).cardTheme.color,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.1)),
           ),
@@ -269,33 +209,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     ref.read(themeProvider.notifier).setAppThemeMode(
                         val ? AppThemeMode.dark : AppThemeMode.light);
                   },
-                  activeColor: AppTheme.primaryColor,
-                ),
-              ),
-              const Divider(height: 1, indent: 64),
-              _buildSettingTile(
-                context,
-                title: 'لغة التطبيق',
-                icon: Icons.translate,
-                color: Colors.orange,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('العربية',
-                        style: TextStyle(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withOpacity(0.6),
-                            fontSize: 13)),
-                    const SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_ios,
-                        size: 14,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withOpacity(0.4)),
-                  ],
                 ),
               ),
               const Divider(height: 1, indent: 64),
@@ -344,29 +257,27 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       trailing: trailing ??
           Icon(Icons.arrow_forward_ios,
               size: 14,
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white70
-                  : Colors.grey),
+              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3)),
     );
   }
   
   Widget _buildLogoutButton(BuildContext context) {
     return TextButton(
-      onPressed: () {},
+      onPressed: () => ref.read(authRepositoryProvider).signOut(),
       style: TextButton.styleFrom(
         foregroundColor: Colors.redAccent,
         padding: const EdgeInsets.symmetric(vertical: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         backgroundColor: Colors.redAccent.withOpacity(0.05),
       ),
-      child: Row(
+      child: const Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.logout_rounded, size: 20),
-          const SizedBox(width: 8),
+          Icon(Icons.logout_rounded, size: 20),
+          SizedBox(width: 8),
           Text(
             'تسجيل الخروج', 
-            style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+            style: TextStyle(fontWeight: FontWeight.bold),
           ),
         ],
       ),

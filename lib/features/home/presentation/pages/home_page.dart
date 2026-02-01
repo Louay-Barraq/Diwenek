@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:diwenek/features/auth/presentation/providers/auth_provider.dart';
 import '../../../../shared/widgets/section_header.dart';
 import '../widgets/home_header.dart';
 import '../widgets/add_poem_hero_card.dart';
 import '../widgets/home_collection_cards.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authStateProvider).valueOrNull;
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -18,14 +21,11 @@ class HomePage extends StatelessWidget {
           child: GestureDetector(
             onTap: () => context.goNamed('profile'),
             child: CircleAvatar(
-              backgroundColor: const Color(0xFFE3E8F0),
-              child: Text(
-                'أ',
-                style: TextStyle(
-                  color: Theme.of(context).primaryColor,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              backgroundColor: Theme.of(context).primaryColor.withOpacity(0.1),
+              backgroundImage: user?.photoUrl != null ? NetworkImage(user!.photoUrl!) : null,
+              child: user?.photoUrl == null
+                  ? Icon(Icons.person_rounded, color: Theme.of(context).primaryColor, size: 20)
+                  : null,
             ),
           ),
         ),

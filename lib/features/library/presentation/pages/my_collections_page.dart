@@ -1,46 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../../config/theme/app_theme.dart';
-import '../../../../shared/providers/data_providers.dart';
-import '../../../../shared/widgets/animations/fade_in_entry.dart';
-import '../../../../domain/entities/collection_entity.dart';
-import '../../../../core/constants/app_colors.dart';
+import 'package:uuid/uuid.dart';
+import 'package:diwenek/features/auth/presentation/providers/auth_provider.dart';
+import 'package:diwenek/features/library/domain/entities/collection_entity.dart';
+import 'package:diwenek/features/library/presentation/providers/collection_provider.dart';
+import 'package:diwenek/shared/widgets/animations/fade_in_entry.dart';
+import 'package:diwenek/core/constants/app_colors.dart';
 
 class MyCollectionsPage extends ConsumerWidget {
   const MyCollectionsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final collectionsAsync = ref.watch(allCollectionsProvider);
-
+    final collectionsAsync = ref.watch(userCollectionsProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('مجموعاتي'),
         centerTitle: true,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: CircleAvatar(
-            backgroundColor: const Color(0xFFE3E8F0),
-            child: Text(
-              'أ',
-              style: TextStyle(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context).primaryColor,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
-        actions: [
-          IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.notifications_none_rounded),
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
       body: SafeArea(
         child: collectionsAsync.when(
@@ -52,31 +30,29 @@ class MyCollectionsPage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // New Collection Button
-                  _NewCollectionButton(),
+                  _NewCollectionButton(onPressed: () => _showCreateCollectionDialog(context, ref)),
                   const SizedBox(height: 24),
 
-                  // Collections List
-                  ListView.separated(
-                    physics: const NeverScrollableScrollPhysics(),
-                    shrinkWrap: true,
-                    itemCount: collections.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final collection = collections[index];
-                      return FadeInEntry(
-                        delay: Duration(milliseconds: 100 * index),
-                        child: _CollectionCardItem(
-                          collection: collection,
-                          onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('عرض ${collection.name}')),
-                            );
-                          },
-                        ),
-                      );
-                    },
-                  ),
+                  if (collections.isEmpty) 
+                    _buildEmptyState(context)
+                  else
+                    ListView.separated(
+                      physics: const NeverScrollableScrollPhysics(),
+                      shrinkWrap: true,
+                      itemCount: collections.length,
+                      separatorBuilder: (context, index) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final collection = collections[index];
+                        return FadeInEntry(
+                          delay: Duration(milliseconds: 100 * index),
+                          child: _CollectionCardItem(
+                            collection: collection,
+                            onDelete: () => _confirmDelete(context, ref, collection),
+                            onTap: () => context.pushNamed('collectionDetail', extra: collection),
+                          ),
+                        );
+                      },
+                    ),
                 ],
               ),
             );
@@ -85,46 +61,158 @@ class MyCollectionsPage extends ConsumerWidget {
       ),
     );
   }
+
+  void _showCreateCollectionDialog(BuildContext context, WidgetRef ref) {
+    final controller = TextEditingController();
+    Color selectedColor = AppColors.presets[0];
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('مجموعة جديدة'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    hintText: 'اسم المجموعة (مثلاً: الغزل، الحكمة...)',
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const Text('اختر لون المجموعة'),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: AppColors.presets.map((color) {
+                    final isSelected = selectedColor == color;
+                    return GestureDetector(
+                      onTap: () => setState(() => selectedColor = color),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: isSelected ? Border.all(color: Colors.white, width: 3) : null,
+                          boxShadow: isSelected ? [BoxShadow(color: color.withOpacity(0.4), blurRadius: 10)] : null,
+                        ),
+                        child: isSelected ? const Icon(Icons.check, color: Colors.white, size: 20) : null,
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+            ElevatedButton(
+              onPressed: () {
+                final name = controller.text.trim();
+                if (name.isNotEmpty) {
+                  final user = ref.read(authStateProvider).valueOrNull;
+                  if (user != null) {
+                    final newColl = CollectionEntity(
+                      id: const Uuid().v4(),
+                      uid: user.uid,
+                      name: name,
+                      cardIds: const [],
+                      createdAt: DateTime.now(),
+                      colorValue: selectedColor.value,
+                    );
+                    ref.read(collectionRepositoryProvider).saveCollection(newColl);
+                  }
+                  Navigator.pop(context);
+                }
+              },
+              child: const Text('إنشاء'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _confirmDelete(BuildContext context, WidgetRef ref, CollectionEntity collection) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('حذف المجموعة'),
+        content: Text('هل أنت متأكد من حذف مجموعة "${collection.name}"؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+          TextButton(
+            onPressed: () {
+              ref.read(collectionRepositoryProvider).deleteCollection(collection.uid, collection.id);
+              Navigator.pop(context);
+            },
+            child: const Text('حذف', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 100),
+        child: Column(
+          children: [
+            Icon(Icons.folder_off_outlined, size: 64, color: Theme.of(context).dividerColor.withOpacity(0.5)),
+            const SizedBox(height: 16),
+            Text(
+              'لا توجد مجموعات بعد',
+              style: GoogleFonts.cairo(
+                fontSize: 16,
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _NewCollectionButton extends StatelessWidget {
+  final VoidCallback onPressed;
+  const _NewCollectionButton({required this.onPressed});
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return InkWell(
-      onTap: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('إضافة مجموعة جديدة (Mock)')),
-        );
-      },
+      onTap: onPressed,
       borderRadius: BorderRadius.circular(20),
       child: Container(
         height: 60,
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
+          color: theme.cardTheme.color,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.2),
+            color: theme.colorScheme.primary.withOpacity(0.3),
             style: BorderStyle.solid,
-            width: 2,
+            width: 1.5,
           ),
         ),
         child: Center(
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.add,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Theme.of(context).primaryColor),
+              Icon(Icons.add_circle_outline, color: theme.colorScheme.primary),
               const SizedBox(width: 8),
               Text(
                 'مجموعة جديدة',
                 style: GoogleFonts.cairo(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Theme.of(context).primaryColor,
+                  color: theme.colorScheme.primary,
                 ),
               ),
             ],
@@ -138,44 +226,36 @@ class _NewCollectionButton extends StatelessWidget {
 class _CollectionCardItem extends StatelessWidget {
   final CollectionEntity collection;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   const _CollectionCardItem({
     required this.collection,
     required this.onTap,
+    required this.onDelete,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Use centralized color logic
-    final iconColor = AppColors.getCollectionColor(collection.name);
-
+    final theme = Theme.of(context);
+    final accentColor = AppColors.getCollectionAccent(collection);
+    
     return Card(
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      elevation: 2,
-      shadowColor: Theme.of(context).cardTheme.shadowColor,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 20.0),
+          padding: const EdgeInsets.all(16.0),
           child: Row(
             children: [
-              // Folder Icon
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.4),
-                  borderRadius: BorderRadius.circular(10),
+                  color: accentColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
-                  Icons.folder_outlined,
-                  color: iconColor, // Use solid color for icon
-                  size: 28,
-                ),
+                child: Icon(Icons.folder_rounded, color: accentColor, size: 28),
               ),
               const SizedBox(width: 16),
-              // Collection Info
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,26 +265,23 @@ class _CollectionCardItem extends StatelessWidget {
                       style: GoogleFonts.cairo(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 4),
                     Text(
                       '${collection.cardIds.length} بطاقة',
                       style: GoogleFonts.cairo(
-                        fontSize: 14,
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                        fontSize: 13,
+                        color: theme.colorScheme.onSurface.withOpacity(0.5),
                       ),
                     ),
                   ],
                 ),
               ),
-              // Arrow Icon
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: Colors.grey.shade400,
-                size: 20,
+              IconButton(
+                icon: const Icon(Icons.delete_outline, size: 20, color: Colors.grey),
+                onPressed: onDelete,
               ),
+              Icon(Icons.chevron_right, color: theme.dividerColor),
             ],
           ),
         ),
@@ -212,3 +289,4 @@ class _CollectionCardItem extends StatelessWidget {
     );
   }
 }
+

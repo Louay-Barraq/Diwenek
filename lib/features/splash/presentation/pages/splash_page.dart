@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../../../config/theme/app_theme.dart';
+import 'package:diwenek/config/theme/app_theme.dart';
+import 'package:diwenek/features/auth/presentation/providers/auth_provider.dart';
 
-class SplashPage extends StatefulWidget {
+class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
 
   @override
-  State<SplashPage> createState() => _SplashPageState();
+  ConsumerState<SplashPage> createState() => _SplashPageState();
 }
 
-class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateMixin {
+class _SplashPageState extends ConsumerState<SplashPage> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
@@ -34,10 +36,15 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
 
     _controller.forward();
 
-    // Navigate to Home after delay
+    // Navigate after delay based on auth state
     Future.delayed(const Duration(seconds: 3), () {
       if (mounted) {
-        context.goNamed('home');
+        final authState = ref.read(authStateProvider);
+        if (authState.valueOrNull != null) {
+          context.goNamed('home');
+        } else {
+          context.goNamed('auth');
+        }
       }
     });
   }

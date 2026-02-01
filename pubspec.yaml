@@ -17,6 +17,7 @@ dependencies:
   cupertino_icons: ^1.0.2
   google_fonts: ^6.1.0
   flutter_svg: ^2.0.9
+  image_picker: ^1.0.7
   
   # State Management & Architecture
   flutter_riverpod: ^2.4.9
@@ -24,9 +25,21 @@ dependencies:
   equatable: ^2.0.5
   dartz: ^0.10.1
   
+  # Firebase & AI
+  firebase_core: ^3.10.0
+  firebase_auth: ^5.3.4
+  cloud_firestore: ^5.6.0
+  google_sign_in: ^6.2.1
+  google_generative_ai: ^0.4.6
+  
   # Utilities
   intl: any
   uuid: ^4.5.2
+  screenshot: ^3.0.0
+  gal: ^2.1.4
+  hive_flutter: ^1.1.0
+  share_plus: ^10.0.0
+  path_provider: ^2.1.2
 
 dev_dependencies:
   flutter_test:
