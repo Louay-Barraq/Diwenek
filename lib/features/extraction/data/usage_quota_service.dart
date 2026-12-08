@@ -35,11 +35,14 @@ class UsageQuotaService {
       final snap = await tx.get(_doc(uid));
       final data = snap.data();
       final day = today();
-      final used = (data != null && data['day'] == day) ? (data['count'] as num?)?.toInt() ?? 0 : 0;
+      final sameDay = data != null && data['day'] == day;
+      final used = sameDay ? (data['count'] as num?)?.toInt() ?? 0 : 0;
+      final refunds = sameDay ? (data['refunds'] as num?)?.toInt() ?? 0 : 0;
       if (used >= AppLimits.freeDailyExtractions) {
         throw const QuotaExceededException(AppLimits.freeDailyExtractions);
       }
-      tx.set(_doc(uid), {'day': day, 'count': used + 1, 'updatedAt': FieldValue.serverTimestamp()});
+      // Field set must match firestore.rules (no extra timestamps).
+      tx.set(_doc(uid), {'day': day, 'count': used + 1, 'refunds': refunds});
     });
   }
 
@@ -51,8 +54,9 @@ class UsageQuotaService {
         final data = snap.data();
         if (data == null || data['day'] != today()) return;
         final used = (data['count'] as num?)?.toInt() ?? 0;
-        if (used <= 0) return;
-        tx.update(_doc(uid), {'count': used - 1, 'refundedAt': FieldValue.serverTimestamp()});
+        final refunds = (data['refunds'] as num?)?.toInt() ?? 0;
+        if (used <= 0 || refunds >= 3) return;
+        tx.update(_doc(uid), {'count': used - 1, 'refunds': refunds + 1});
       });
     } catch (_) {}
   }

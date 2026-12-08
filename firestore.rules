@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// Diwenek: every document lives under users/{uid} and is private to its owner.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // yyyy-MM-dd in UTC, matching UsageQuotaService.today().
+    function todayUtc() {
+      let m = request.time.month();
+      let d = request.time.day();
+      return string(request.time.year()) + '-' + (m < 10 ? '0' : '') + string(m)
+          + '-' + (d < 10 ? '0' : '') + string(d);
+    }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      match /cards/{cardId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.id == cardId
+          && request.resource.data.poemText is string
+          && request.resource.data.poemText.size() < 20000
+          && request.resource.data.verses is list
+          && request.resource.data.verses.size() <= 200;
+      }
+
+      match /collections/{collectionId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.id == collectionId
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.cardIds is list
+          && request.resource.data.cardIds.size() <= 2000;
+      }
+
+      // Free-tier counter: may only start fresh for today, go up by one,
+      // or be refunded a few times after failed extractions.
+      match /meta/usage {
+        function next() { return request.resource.data; }
+        function fresh() {
+          return next().day == todayUtc() && next().count == 1 && next().get('refunds', 0) == 0;
+        }
+        function sameDay() {
+          return next().day == todayUtc() && resource.data.day == next().day;
+        }
+        function increment() {
+          return sameDay()
+            && next().count == resource.data.count + 1
+            && next().count <= 3
+            && next().get('refunds', 0) == resource.data.get('refunds', 0);
+        }
+        function refund() {
+          return sameDay()
+            && next().count == resource.data.count - 1
+            && next().count >= 0
+            && next().get('refunds', 0) == resource.data.get('refunds', 0) + 1
+            && next().get('refunds', 0) <= 3;
+        }
+
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && fresh();
+        allow update: if isOwner(uid)
+          && ((resource.data.day != todayUtc() && fresh()) || increment() || refund());
+      }
+
+      match /meta/{other} {
+        allow read, write: if false;
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
