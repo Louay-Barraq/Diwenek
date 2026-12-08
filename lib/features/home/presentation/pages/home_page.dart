@@ -85,9 +85,12 @@ class HomePage extends ConsumerWidget {
                   separatorBuilder: (_, _) => const SizedBox(width: 12),
                   itemBuilder: (context, i) => GestureDetector(
                     onTap: () => context.push(Routes.card(cards[i].id)),
-                    child: SizedBox(
-                      height: 190,
-                      child: PoemCardPreview.fromCard(cards[i]),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: theme.dividerColor),
+                      ),
+                      child: SizedBox(height: 190, child: PoemCardPreview.fromCard(cards[i])),
                     ),
                   ),
                 ),

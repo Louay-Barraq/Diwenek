@@ -160,13 +160,8 @@ class _VerseCardState extends State<_VerseCard> {
   late final _sadr = TextEditingController(text: widget.verse.sadr);
   late final _ajuz = TextEditingController(text: widget.verse.ajuz);
 
-  @override
-  void didUpdateWidget(covariant _VerseCard old) {
-    super.didUpdateWidget(old);
-    // Sync when the provider is (re)initialized with extracted text.
-    if (widget.verse.sadr != _sadr.text && old.verse.sadr.isEmpty) _sadr.text = widget.verse.sadr;
-    if (widget.verse.ajuz != _ajuz.text && old.verse.ajuz.isEmpty) _ajuz.text = widget.verse.ajuz;
-  }
+  // Controllers own the text after creation. Cards are only built once the
+  // provider is initialized, so the initial verse is already correct.
 
   @override
   void dispose() {

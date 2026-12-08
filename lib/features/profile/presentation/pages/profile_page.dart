@@ -45,7 +45,7 @@ class ProfilePage extends ConsumerWidget {
                 leading: const Icon(Icons.cloud_upload_outlined, color: BrandColors.goldText),
                 title: const Text('احفظ ديوانك في حساب'),
                 subtitle: const Text('أنت تستخدم التطبيق كضيف. اربط حساباً حتى لا تفقد قصائدك.'),
-                trailing: const Icon(Icons.chevron_left),
+                trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(Routes.auth),
               ),
             ),

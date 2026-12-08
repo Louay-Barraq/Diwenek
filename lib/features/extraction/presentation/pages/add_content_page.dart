@@ -141,7 +141,7 @@ class _SourceTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_left_rounded, color: theme.colorScheme.onSurfaceVariant),
+                Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
               ],
             ),
           ),
