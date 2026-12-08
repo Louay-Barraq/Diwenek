@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
@@ -10,6 +11,7 @@ import '../../../core/constants/app_limits.dart';
 import '../../../core/errors/app_exception.dart';
 import '../domain/entities/poem_entity.dart';
 import 'poetry_prompts.dart';
+import 'tolerant_app_check.dart';
 
 /// Extracts Arabic poetry from images, videos, frames and captions using
 /// Gemini through Firebase AI Logic (no API key ships in the app; requests
@@ -23,6 +25,8 @@ class PoetryAiService {
   /// so a retired model doesn't break extraction.
   static const _models = ['gemini-3-flash', 'gemini-2.5-flash', 'gemini-3-flash-preview'];
   int _modelIndex = 0;
+
+  static final _appCheck = TolerantAppCheck(FirebaseAppCheck.instance);
 
   static final _schema = Schema.object(
     properties: {
@@ -52,7 +56,7 @@ class PoetryAiService {
     required PoemSource source,
     FirebaseAI? backend,
   }) async {
-    final ai = backend ?? FirebaseAI.googleAI();
+    final ai = backend ?? (FirebaseAI.googleAI()..appCheck = _appCheck);
     Object? lastError;
     for (var i = _modelIndex; i < _models.length; i++) {
       try {
@@ -152,7 +156,7 @@ class PoetryAiService {
       return await _generate(
         [TextPart(PoetryPrompts.video), FileData(mime, uri)],
         source: PoemSource.video,
-        backend: FirebaseAI.agentPlatform(location: 'us-central1'),
+        backend: FirebaseAI.agentPlatform(location: 'us-central1')..appCheck = _appCheck,
       );
     } finally {
       ref.delete().ignore();
