@@ -21,10 +21,17 @@ class PoetryAiService {
 
   final FirebaseStorage? _storage;
 
-  /// Candidate models, best first. The first one that responds is reused,
-  /// so a retired model doesn't break extraction.
-  static const _models = ['gemini-3-flash', 'gemini-2.5-flash', 'gemini-3-flash-preview'];
+  /// Candidate models, cheapest first. The first one that responds is
+  /// reused, so a retired or unavailable model doesn't break extraction.
+  /// Flash-Lite reads screenshots, frames and captions well at a fraction of
+  /// Flash's price; Flash stays as the fallback.
+  static const _models = ['gemini-3-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3-flash', 'gemini-2.5-flash'];
   int _modelIndex = 0;
+
+  /// Video (Pro only) needs Arabic speech recognition of recited classical
+  /// poetry, where the full Flash model is noticeably more accurate.
+  static const _videoModels = ['gemini-3-flash', 'gemini-2.5-flash'];
+  int _videoModelIndex = 0;
 
   static final _appCheck = TolerantAppCheck(FirebaseAppCheck.instance);
 
@@ -57,13 +64,19 @@ class PoetryAiService {
     FirebaseAI? backend,
   }) async {
     final ai = backend ?? (FirebaseAI.googleAI()..appCheck = _appCheck);
+    final video = source == PoemSource.video;
+    final models = video ? _videoModels : _models;
     Object? lastError;
-    for (var i = _modelIndex; i < _models.length; i++) {
+    for (var i = video ? _videoModelIndex : _modelIndex; i < models.length; i++) {
       try {
         final response = await _withRetry(
-          () => _model(ai, _models[i]).generateContent([Content.multi(parts)]),
+          () => _model(ai, models[i]).generateContent([Content.multi(parts)]),
         );
-        _modelIndex = i;
+        if (video) {
+          _videoModelIndex = i;
+        } else {
+          _modelIndex = i;
+        }
         final text = response.text;
         if (text == null || text.trim().isEmpty) {
           return PoemEntity(verses: const [], source: source);
@@ -78,7 +91,7 @@ class PoetryAiService {
             msg.contains('404') ||
             msg.contains('is not supported');
         if (!modelMissing) rethrow;
-        debugPrint('Model ${_models[i]} unavailable, trying next.');
+        debugPrint('Model ${models[i]} unavailable, trying next.');
       }
     }
     throw lastError ?? const AppException('تعذّر استخراج الأبيات حالياً.');
