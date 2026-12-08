@@ -9,5 +9,5 @@ if [[ -f config/env.json ]]; then
 else
   echo "warning: config/env.json missing, building without RevenueCat keys (paywall disabled)" >&2
 fi
-flutter build appbundle --release ${DEFINES[@]+"${DEFINES[@]}"} "$@"
-echo "AAB: build/app/outputs/bundle/release/app-release.aab"
+flutter build appbundle --release --flavor prod ${DEFINES[@]+"${DEFINES[@]}"} "$@"
+echo "AAB: build/app/outputs/bundle/prodRelease/app-prod-release.aab"

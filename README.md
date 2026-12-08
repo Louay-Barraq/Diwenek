@@ -40,13 +40,27 @@ lib/
 ```bash
 flutter pub get
 cp config/env.example.json config/env.json   # add RevenueCat public SDK keys
-flutter run --dart-define-from-file=config/env.json
+flutter run --flavor dev --dart-define-from-file=config/env.json    # Android needs a flavor
 ```
-Debug builds use App Check debug providers, so register the debug token printed in the logs in the Firebase console. Add `"DEBUG_PRO": true` to `env.json` to preview Pro in debug builds.
+Debug builds use App Check debug providers, so register the debug token printed in the logs in the Firebase console. Add `"DEBUG_PRO": true` to `env.json` to preview Pro in un-flavored (iOS) debug runs.
+
+## Android flavors
+| Flavor | App id | Name | Pro |
+|---|---|---|---|
+| `dev` | `com.louaybarraq.diwenek.dev` | ديوانك Dev | always unlocked |
+| `prod` | `com.louaybarraq.diwenek` | ديوانك | via subscription only |
+
+Both install side by side.
+
+## Personal test build
+```bash
+./build_dev.sh            # → build/app/outputs/flutter-apk/app-dev-release.apk
+./build_dev.sh --install  # build and install on the phone over adb
+```
 
 ## Release
 ```bash
-./build_release.sh      # → build/app/outputs/bundle/release/app-release.aab
+./build_release.sh      # → build/app/outputs/bundle/prodRelease/app-prod-release.aab
 ```
 Signing reads `android/key.properties` (gitignored) pointing at the upload keystore.
 

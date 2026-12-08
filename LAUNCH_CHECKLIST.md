@@ -42,7 +42,7 @@ Status after the overnight session (2026-12-08). ✅ done · ⬜ needs you.
    Then rebuild with `./build_release.sh`. `env.json` is gitignored.
 
 ## Play Console
-10. ⬜ Create the app (default language Arabic, App, Free with in-app purchases). Upload `build/app/outputs/bundle/release/app-release.aab` to **Internal testing**. Keep Play App Signing on, then copy its SHA-1/SHA-256 and register them:
+10. ⬜ Create the app (default language Arabic, App, Free with in-app purchases). Upload `build/app/outputs/bundle/prodRelease/app-prod-release.aab` to **Internal testing**. Keep Play App Signing on, then copy its SHA-1/SHA-256 and register them:
     ```bash
     firebase apps:android:sha:create 1:253563588410:android:74a888d723230e87fd8a03 <SHA> --project diwenek
     ```
