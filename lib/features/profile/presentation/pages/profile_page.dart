@@ -1,284 +1,357 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:diwenek/config/theme/app_theme.dart';
-import 'package:diwenek/shared/providers/theme_provider.dart';
-import 'package:diwenek/features/auth/presentation/providers/auth_provider.dart';
-import 'package:diwenek/features/library/presentation/providers/card_provider.dart';
-import 'package:diwenek/features/library/presentation/providers/collection_provider.dart';
-import 'package:diwenek/features/auth/domain/entities/user_entity.dart';
+import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
 
-class ProfilePage extends ConsumerStatefulWidget {
+import '../../../../config/routes/app_router.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/constants/legal.dart';
+import '../../../../shared/providers/theme_provider.dart';
+import '../../../../shared/widgets/common.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../../auth/domain/app_user.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../library/presentation/providers/library_providers.dart';
+import '../../../paywall/presentation/pro_providers.dart';
+
+final _versionProvider = FutureProvider<String>((ref) async {
+  final info = await PackageInfo.fromPlatform();
+  return '${info.version} (${info.buildNumber})';
+});
+
+class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
 
   @override
-  ConsumerState<ProfilePage> createState() => _ProfilePageState();
-}
-
-class _ProfilePageState extends ConsumerState<ProfilePage> {
-  @override
-  Widget build(BuildContext context) {
-    final userAsync = ref.watch(authStateProvider);
-    final cardsAsync = ref.watch(userCardsProvider);
-    final collectionsAsync = ref.watch(userCollectionsProvider);
-    
-    final currentThemeMode = ref.watch(themeProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final user = ref.watch(authStateProvider).value;
+    final isPro = ref.watch(isProProvider).value ?? false;
+    final cardsCount = ref.watch(userCardsProvider).value?.length ?? 0;
+    final collectionsCount = ref.watch(userCollectionsProvider).value?.length ?? 0;
+    final mode = ref.watch(themeModeProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الملف الشخصي'),
-        centerTitle: true,
-      ),
-      body: userAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('حدث خطأ: $err')),
-        data: (user) => user == null ? const SizedBox() : SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
-          child: Column(
-            children: [
-               // Profile Header
-               _buildProfileHeader(user, context),
-               
-               const SizedBox(height: 32),
-               
-               // Stats
-               _buildStatsRow(
-                 context,
-                 cardsCount: cardsAsync.valueOrNull?.length ?? 0,
-                 collectionsCount: collectionsAsync.valueOrNull?.length ?? 0,
-               ),
-               
-               const SizedBox(height: 32),
-               
-               // Settings Section
-               _buildSettingsSection(context, currentThemeMode),
-               
-               const SizedBox(height: 32),
-               
-               // Logout Button
-               _buildLogoutButton(context),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileHeader(UserEntity user, BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              colors: [AppTheme.primaryColor, Color(0xFF5C7CFA)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppTheme.primaryColor.withOpacity(0.3),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Container(
-            width: 110,
-            height: 110,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              image: user.photoUrl != null 
-                ? DecorationImage(image: NetworkImage(user.photoUrl!), fit: BoxFit.cover)
-                : null,
-            ),
-            child: user.photoUrl == null 
-              ? Center(
-                  child: Text(
-                    user.displayName != null && user.displayName!.isNotEmpty ? user.displayName![0] : user.email[0].toUpperCase(),
-                    style: GoogleFonts.notoNaskhArabic(
-                      fontSize: 48,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.primaryColor,
-                    ),
-                  ),
-                )
-              : null,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          user.displayName ?? 'مستخدم ديوانك',
-          style: GoogleFonts.amiri(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.onSurface,
-            height: 1.2,
-          ),
-        ),
-        Text(
-          user.email,
-          style: GoogleFonts.cairo(
-            fontSize: 14,
-            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStatsRow(BuildContext context, {required int cardsCount, required int collectionsCount}) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardTheme.color!.withOpacity(0.8),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: Theme.of(context).dividerColor.withOpacity(0.1),
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+      appBar: AppBar(title: const Text('حسابي')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
         children: [
-          _buildStatItem(context, cardsCount.toString(), 'بطاقة', Icons.style_outlined),
-          Container(height: 40, width: 1, color: Theme.of(context).dividerColor.withOpacity(0.2)),
-          _buildStatItem(context, collectionsCount.toString(), 'مجموعات', Icons.folder_open_outlined),
+          _AccountHeader(user: user, isPro: isPro, cards: cardsCount, collections: collectionsCount),
+          const SizedBox(height: 16),
+          if (user?.isAnonymous ?? true)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.cloud_upload_outlined, color: BrandColors.goldText),
+                title: const Text('احفظ ديوانك في حساب'),
+                subtitle: const Text('أنت تستخدم التطبيق كضيف. اربط حساباً حتى لا تفقد قصائدك.'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => context.push(Routes.auth),
+              ),
+            ),
+          _Section(title: 'ديوانك برو', children: [
+            if (isPro)
+              ListTile(
+                leading: const Icon(Icons.workspace_premium_outlined, color: BrandColors.gold),
+                title: const Text('اشتراكك فعّال'),
+                subtitle: const Text('إدارة الاشتراك أو إلغاؤه من متجر Google Play'),
+                onTap: () async {
+                  final url = await ref.read(purchasesServiceProvider).managementUrl();
+                  await Legal.open(Uri.parse(url ?? 'https://play.google.com/store/account/subscriptions'));
+                },
+              )
+            else
+              ListTile(
+                leading: const Icon(Icons.auto_awesome, color: BrandColors.gold),
+                title: const Text('اشترك في برو'),
+                subtitle: const Text('استخراج غير محدود، الفيديو، كل الخطوط، دون علامة مائية'),
+                trailing: const ProBadge(compact: true),
+                onTap: () => context.push(Routes.paywall),
+              ),
+            ListTile(
+              leading: const Icon(Icons.restore),
+              title: const Text('استعادة المشتريات'),
+              onTap: () async {
+                try {
+                  final ok = await ref.read(purchasesServiceProvider).restore();
+                  if (context.mounted) {
+                    showAppSnack(context, ok ? 'تمت استعادة اشتراكك ✨' : 'لم نجد اشتراكاً سابقاً.');
+                  }
+                } catch (e) {
+                  if (context.mounted) showErrorSnack(context, e);
+                }
+              },
+            ),
+          ]),
+          _Section(title: 'المظهر', children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: SegmentedButton<ThemeMode>(
+                segments: const [
+                  ButtonSegment(value: ThemeMode.system, label: Text('تلقائي'), icon: Icon(Icons.brightness_auto_outlined)),
+                  ButtonSegment(value: ThemeMode.light, label: Text('فاتح'), icon: Icon(Icons.light_mode_outlined)),
+                  ButtonSegment(value: ThemeMode.dark, label: Text('داكن'), icon: Icon(Icons.dark_mode_outlined)),
+                ],
+                selected: {mode},
+                showSelectedIcon: false,
+                onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
+              ),
+            ),
+          ]),
+          _Section(title: 'عن التطبيق', children: [
+            ListTile(
+              leading: const Icon(Icons.ios_share),
+              title: const Text('شارك ديوانك مع صديق'),
+              onTap: () => SharePlus.instance.share(ShareParams(
+                text: 'جرّب تطبيق ديوانك: احفظ أبيات الشعر من الصور والفيديو وصمّمها بطاقات جميلة ✨\n${Legal.playStore}',
+              )),
+            ),
+            ListTile(
+              leading: const Icon(Icons.mail_outline),
+              title: const Text('تواصل معنا'),
+              onTap: () => Legal.open(Legal.support),
+            ),
+            ListTile(
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: const Text('سياسة الخصوصية'),
+              onTap: () => Legal.open(Legal.privacy),
+            ),
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('شروط الاستخدام'),
+              onTap: () => Legal.open(Legal.terms),
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('التراخيص'),
+              subtitle: Text('الإصدار ${ref.watch(_versionProvider).value ?? ''}'),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'ديوانك',
+                applicationVersion: ref.read(_versionProvider).value,
+              ),
+            ),
+          ]),
+          _Section(title: 'الحساب', children: [
+            if (!(user?.isAnonymous ?? true))
+              ListTile(
+                leading: const Icon(Icons.logout),
+                title: const Text('تسجيل الخروج'),
+                onTap: () => _signOut(context, ref),
+              ),
+            ListTile(
+              leading: Icon(Icons.delete_forever_outlined, color: theme.colorScheme.error),
+              title: Text('حذف الحساب وكل البيانات', style: TextStyle(color: theme.colorScheme.error)),
+              onTap: () => _deleteAccount(context, ref, user),
+            ),
+          ]),
         ],
       ),
     );
   }
 
-  Widget _buildStatItem(BuildContext context, String value, String label, IconData icon) {
-    return Column(
-      children: [
-        Icon(icon, size: 24, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: GoogleFonts.cairo(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
-        Text(
-          label,
-          style: GoogleFonts.cairo(
-            fontSize: 12,
-            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-          ),
-        ),
-      ],
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('تسجيل الخروج؟'),
+        content: const Text('ستبقى قصائدك محفوظة في حسابك، ويمكنك استعادتها بتسجيل الدخول مجدداً.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('خروج')),
+        ],
+      ),
     );
+    if (ok != true) return;
+    try {
+      await ref.read(authRepositoryProvider).signOut();
+    } catch (e) {
+      if (context.mounted) showErrorSnack(context, e);
+    }
   }
 
-  Widget _buildSettingsSection(BuildContext context, AppThemeMode currentThemeMode) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8.0),
-          child: Text(
-            'الإعدادات',
-            style: GoogleFonts.cairo(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
+  Future<void> _deleteAccount(BuildContext context, WidgetRef ref, AppUser? user) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('حذف الحساب نهائياً؟'),
+        content: const Text(
+          'سيتم حذف كل بطاقاتك ومجموعاتك وحسابك بشكل نهائي ولا يمكن التراجع.\n'
+          'ملاحظة: حذف الحساب لا يلغي اشتراك برو، ألغِه من Google Play.',
         ),
-        const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardTheme.color,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.1)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('احذف'),
           ),
-          child: Column(
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+
+    final repo = ref.read(authRepositoryProvider);
+    final nav = Navigator.of(context, rootNavigator: true);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const BusyOverlay(message: 'جارٍ حذف بياناتك...'),
+    );
+    try {
+      try {
+        await repo.deleteAccount();
+      } on ReauthRequiredException {
+        nav.pop();
+        if (!context.mounted) return;
+        final reauthed = await _reauthenticate(context, repo, user);
+        if (!reauthed || !context.mounted) return;
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => const BusyOverlay(message: 'جارٍ حذف بياناتك...'),
+        );
+        await repo.deleteAccount();
+      }
+      nav.pop();
+      if (context.mounted) showAppSnack(context, 'تم حذف حسابك وبياناتك.');
+    } catch (e) {
+      if (nav.canPop()) nav.pop();
+      if (context.mounted) showErrorSnack(context, e);
+    }
+  }
+
+  Future<bool> _reauthenticate(BuildContext context, AuthRepository repo, AppUser? user) async {
+    try {
+      if (user?.usesGoogle ?? false) {
+        return await repo.reauthenticate();
+      }
+      final controller = TextEditingController();
+      final password = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('تأكيد الهوية'),
+          content: TextField(
+            controller: controller,
+            obscureText: true,
+            autofocus: true,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(labelText: 'كلمة المرور'),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(c, controller.text), child: const Text('تأكيد')),
+          ],
+        ),
+      );
+      controller.dispose();
+      if (password == null || password.isEmpty) return false;
+      return await repo.reauthenticate(password: password);
+    } catch (e) {
+      if (context.mounted) showErrorSnack(context, e);
+      return false;
+    }
+  }
+}
+
+class _AccountHeader extends StatelessWidget {
+  const _AccountHeader({required this.user, required this.isPro, required this.cards, required this.collections});
+  final AppUser? user;
+  final bool isPro;
+  final int cards;
+  final int collections;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final anon = user?.isAnonymous ?? true;
+    final name = anon ? 'ضيف' : (user?.displayName?.trim().isNotEmpty ?? false ? user!.displayName! : 'شاعرنا');
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: BrandColors.ink, borderRadius: BorderRadius.circular(24)),
+      child: Column(
+        children: [
+          Row(
             children: [
-              _buildSettingTile(
-                context,
-                title: 'الوضع الداكن',
-                icon: Icons.dark_mode_outlined,
-                color: Colors.indigo,
-                trailing: Switch.adaptive(
-                  value: Theme.of(context).brightness == Brightness.dark,
-                  onChanged: (val) {
-                    ref.read(themeProvider.notifier).setAppThemeMode(
-                        val ? AppThemeMode.dark : AppThemeMode.light);
-                  },
-                ),
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: BrandColors.gold,
+                foregroundImage: user?.photoUrl != null ? NetworkImage(user!.photoUrl!) : null,
+                child: Text(name.characters.first,
+                    style: const TextStyle(color: BrandColors.ink, fontSize: 22, fontWeight: FontWeight.w700)),
               ),
-              const Divider(height: 1, indent: 64),
-               _buildSettingTile(
-                context,
-                title: 'شارك التطبيق',
-                icon: Icons.share_outlined,
-                color: Colors.pink,
-                onTap: () {},
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(children: [
+                      Flexible(
+                        child: Text(name,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleLarge?.copyWith(color: BrandColors.paper)),
+                      ),
+                      if (isPro) ...[const SizedBox(width: 8), const ProBadge(compact: true)],
+                    ]),
+                    if (!anon && user?.email != null)
+                      Text(user!.email!,
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(color: BrandColors.paper.withValues(alpha: 0.7))),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSettingTile(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required Color color,
-    Widget? trailing,
-    VoidCallback? onTap,
-  }) {
-    return ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(icon, color: color, size: 22),
-      ),
-      title: Text(
-        title,
-        style: GoogleFonts.cairo(
-          fontWeight: FontWeight.w600,
-          fontSize: 15,
-          color: Theme.of(context).colorScheme.onSurface,
-        ),
-      ),
-      trailing: trailing ??
-          Icon(Icons.arrow_forward_ios,
-              size: 14,
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3)),
-    );
-  }
-  
-  Widget _buildLogoutButton(BuildContext context) {
-    return TextButton(
-      onPressed: () => ref.read(authRepositoryProvider).signOut(),
-      style: TextButton.styleFrom(
-        foregroundColor: Colors.redAccent,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        backgroundColor: Colors.redAccent.withOpacity(0.05),
-      ),
-      child: const Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.logout_rounded, size: 20),
-          SizedBox(width: 8),
-          Text(
-            'تسجيل الخروج', 
-            style: TextStyle(fontWeight: FontWeight.bold),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              _Stat(value: cards, label: 'بطاقة'),
+              Container(width: 1, height: 32, color: BrandColors.paper.withValues(alpha: 0.2)),
+              _Stat(value: collections, label: 'مجموعة'),
+            ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.value, required this.label});
+  final int value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text('$value', style: const TextStyle(color: BrandColors.gold, fontSize: 22, fontWeight: FontWeight.w700)),
+          Text(label, style: TextStyle(color: BrandColors.paper.withValues(alpha: 0.75))),
+        ],
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8, bottom: 6),
+            child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ),
+          Card(child: Column(children: children)),
         ],
       ),
     );

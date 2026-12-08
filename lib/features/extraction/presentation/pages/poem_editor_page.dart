@@ -1,202 +1,132 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+import '../../../../config/routes/app_router.dart';
+import '../../../../core/constants/app_fonts.dart';
+import '../../../../shared/widgets/common.dart';
 import '../../domain/entities/poem_entity.dart';
 import '../providers/poem_editor_provider.dart';
 
+/// Review and fix extracted verses before designing the card.
 class PoemEditorPage extends ConsumerStatefulWidget {
-  final PoemEntity poem;
-
   const PoemEditorPage({super.key, required this.poem});
+  final PoemEntity poem;
 
   @override
   ConsumerState<PoemEditorPage> createState() => _PoemEditorPageState();
 }
 
 class _PoemEditorPageState extends ConsumerState<PoemEditorPage> {
+  final _ids = <int>[];
+  var _nextId = 0;
+  late final TextEditingController _title = TextEditingController(text: widget.poem.title);
+  late final TextEditingController _poet = TextEditingController(text: widget.poem.poet);
+
   @override
   void initState() {
     super.initState();
-    // Initialize the editor with the extracted poem
+    final count = widget.poem.verses.isEmpty ? 1 : widget.poem.verses.length;
+    _ids.addAll(List.generate(count, (_) => _nextId++));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(poemEditorProvider.notifier).initializeWithPoem(widget.poem);
     });
   }
 
   @override
+  void dispose() {
+    _title.dispose();
+    _poet.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    setState(() => _ids.add(_nextId++));
+    ref.read(poemEditorProvider.notifier).addVerse();
+  }
+
+  void _delete(int index) {
+    setState(() => _ids.removeAt(index));
+    ref.read(poemEditorProvider.notifier).deleteVerse(index);
+  }
+
+  void _continue() {
+    final poem = ref.read(poemEditorProvider).toPoem();
+    if (poem.verses.isEmpty) {
+      showAppSnack(context, 'أضف بيتاً واحداً على الأقل.', error: true);
+      return;
+    }
+    context.push(Routes.design, extra: DesignArgs(poem: poem));
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final editorState = ref.watch(poemEditorProvider);
+    final state = ref.watch(poemEditorProvider);
     final notifier = ref.read(poemEditorProvider.notifier);
+    final theme = Theme.of(context);
+    final fromAi = widget.poem.source != PoemSource.manual;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('تحرير الأبيات'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: AppBar(title: Text(fromAi ? 'مراجعة الأبيات' : 'كتابة الأبيات')),
       body: SafeArea(
         child: Column(
           children: [
-            // Header info
-            Container(
-              padding: const EdgeInsets.all(16),
-              color: Theme.of(context).cardTheme.color,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'راجع الأبيات المستخرجة وعدّلها حسب الحاجة',
-                    style: GoogleFonts.cairo(
-                      fontSize: 14,
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  
-                  // Title field
-                  TextField(
-                    controller: TextEditingController(text: editorState.title ?? ''),
-                    decoration: InputDecoration(
-                      labelText: 'عنوان القصيدة (اختياري)',
-                      labelStyle: GoogleFonts.cairo(),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Theme.of(context).scaffoldBackgroundColor,
-                    ),
-                    style: GoogleFonts.amiri(fontSize: 16),
-                    onChanged: (value) => notifier.updateTitle(value),
-                  ),
-                  
-                  const SizedBox(height: 12),
-                  
-                  // Poet field
-                  TextField(
-                    controller: TextEditingController(text: editorState.poet ?? ''),
-                    decoration: InputDecoration(
-                      labelText: 'اسم الشاعر (اختياري)',
-                      labelStyle: GoogleFonts.cairo(),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Theme.of(context).scaffoldBackgroundColor,
-                    ),
-                    style: GoogleFonts.amiri(fontSize: 16),
-                    onChanged: (value) => notifier.updatePoet(value),
-                  ),
-                ],
-              ),
-            ),
-
-            // Verses list
             Expanded(
-              child: editorState.verses.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.edit_note,
-                            size: 64,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'لا توجد أبيات',
-                            style: GoogleFonts.cairo(
-                              fontSize: 16,
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            onPressed: () => notifier.addVerse(),
-                            icon: const Icon(Icons.add),
-                            label: const Text('إضافة بيت'),
-                          ),
-                        ],
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                children: [
+                  if (fromAi)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        'راجع ما استخرجه الذكاء الاصطناعي وصحّح أي خطأ قبل التصميم.',
+                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        textAlign: TextAlign.center,
                       ),
-                    )
-                  : ReorderableListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: editorState.verses.length,
-                      onReorder: (oldIndex, newIndex) {
-                        // Handle reordering if needed
-                      },
-                      itemBuilder: (context, index) {
-                        final verse = editorState.verses[index];
-                        return _VerseCard(
-                          key: ValueKey(index),
-                          index: index,
-                          verse: verse,
-                          onUpdate: (sadr, ajuz) => notifier.updateVerse(index, sadr, ajuz),
-                          onDelete: () => notifier.deleteVerse(index),
-                        );
-                      },
                     ),
-            ),
-
-            // Bottom action bar
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Theme.of(context).scaffoldBackgroundColor,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, -2),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _title,
+                          decoration: const InputDecoration(labelText: 'عنوان القصيدة (اختياري)'),
+                          onChanged: notifier.updateTitle,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          controller: _poet,
+                          decoration: const InputDecoration(labelText: 'الشاعر (اختياري)'),
+                          onChanged: notifier.updatePoet,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  for (var i = 0; i < state.verses.length && i < _ids.length; i++)
+                    _VerseCard(
+                      key: ValueKey(_ids[i]),
+                      index: i,
+                      verse: state.verses[i],
+                      canDelete: state.verses.length > 1,
+                      onUpdate: (s, a) => notifier.updateVerse(i, s, a),
+                      onDelete: () => _delete(i),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: _add,
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('إضافة بيت'),
                   ),
                 ],
               ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  children: [
-                    // Add verse button
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => notifier.addVerse(),
-                        icon: const Icon(Icons.add),
-                        label: const Text('إضافة بيت'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    // Continue button
-                    Expanded(
-                      flex: 2,
-                      child: ElevatedButton.icon(
-                        onPressed: editorState.verses.isNotEmpty
-                            ? () {
-                                final editedPoem = PoemEntity(
-                                  verses: editorState.verses,
-                                  title: editorState.title,
-                                  poet: editorState.poet,
-                                );
-                                context.pushNamed(
-                                  'cardCustomization',
-                                  extra: {'initialPoem': editedPoem},
-                                );
-                              }
-                            : null,
-                        icon: const Icon(Icons.arrow_forward),
-                        label: const Text('المتابعة للتخصيص'),
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: FilledButton.icon(
+                onPressed: _continue,
+                icon: const Icon(Icons.palette_outlined),
+                label: const Text('المتابعة إلى التصميم'),
               ),
             ),
           ],
@@ -206,114 +136,91 @@ class _PoemEditorPageState extends ConsumerState<PoemEditorPage> {
   }
 }
 
-// Verse card widget
 class _VerseCard extends StatefulWidget {
-  final int index;
-  final Verse verse;
-  final Function(String sadr, String ajuz) onUpdate;
-  final VoidCallback onDelete;
-
   const _VerseCard({
     super.key,
     required this.index,
     required this.verse,
+    required this.canDelete,
     required this.onUpdate,
     required this.onDelete,
   });
+
+  final int index;
+  final Verse verse;
+  final bool canDelete;
+  final void Function(String sadr, String ajuz) onUpdate;
+  final VoidCallback onDelete;
 
   @override
   State<_VerseCard> createState() => _VerseCardState();
 }
 
 class _VerseCardState extends State<_VerseCard> {
-  late TextEditingController _sadrController;
-  late TextEditingController _ajuzController;
+  late final _sadr = TextEditingController(text: widget.verse.sadr);
+  late final _ajuz = TextEditingController(text: widget.verse.ajuz);
 
   @override
-  void initState() {
-    super.initState();
-    _sadrController = TextEditingController(text: widget.verse.sadr);
-    _ajuzController = TextEditingController(text: widget.verse.ajuz);
+  void didUpdateWidget(covariant _VerseCard old) {
+    super.didUpdateWidget(old);
+    // Sync when the provider is (re)initialized with extracted text.
+    if (widget.verse.sadr != _sadr.text && old.verse.sadr.isEmpty) _sadr.text = widget.verse.sadr;
+    if (widget.verse.ajuz != _ajuz.text && old.verse.ajuz.isEmpty) _ajuz.text = widget.verse.ajuz;
   }
 
   @override
   void dispose() {
-    _sadrController.dispose();
-    _ajuzController.dispose();
+    _sadr.dispose();
+    _ajuz.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const verseStyle = TextStyle(fontFamily: AppFonts.display, fontSize: 18, height: 1.6);
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header with number and delete button
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'البيت ${widget.index + 1}',
-                    style: GoogleFonts.cairo(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ),
+                Text('البيت ${widget.index + 1}',
+                    style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.tertiary)),
                 const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  color: Colors.red.shade400,
-                  onPressed: widget.onDelete,
-                  tooltip: 'حذف البيت',
-                ),
+                if (widget.canDelete)
+                  IconButton(
+                    tooltip: 'حذف البيت',
+                    icon: Icon(Icons.delete_outline_rounded, color: theme.colorScheme.error),
+                    onPressed: widget.onDelete,
+                  ),
               ],
             ),
-            const SizedBox(height: 12),
-            
-            // Sadr field
-            TextField(
-              controller: _sadrController,
-              decoration: InputDecoration(
-                labelText: 'الصدر',
-                labelStyle: GoogleFonts.cairo(fontSize: 12),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                filled: true,
-                fillColor: Theme.of(context).scaffoldBackgroundColor,
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _sadr,
+                    style: verseStyle,
+                    minLines: 1,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'الصدر'),
+                    onChanged: (v) => widget.onUpdate(v, _ajuz.text),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _ajuz,
+                    style: verseStyle,
+                    minLines: 1,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'العجز'),
+                    onChanged: (v) => widget.onUpdate(_sadr.text, v),
+                  ),
+                ],
               ),
-              style: GoogleFonts.amiri(fontSize: 16),
-              maxLines: 2,
-              onChanged: (value) => widget.onUpdate(value, _ajuzController.text),
-            ),
-            
-            const SizedBox(height: 12),
-            
-            // Ajuz field
-            TextField(
-              controller: _ajuzController,
-              decoration: InputDecoration(
-                labelText: 'العجز',
-                labelStyle: GoogleFonts.cairo(fontSize: 12),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                filled: true,
-                fillColor: Theme.of(context).scaffoldBackgroundColor,
-              ),
-              style: GoogleFonts.amiri(fontSize: 16),
-              maxLines: 2,
-              onChanged: (value) => widget.onUpdate(_sadrController.text, value),
             ),
           ],
         ),
