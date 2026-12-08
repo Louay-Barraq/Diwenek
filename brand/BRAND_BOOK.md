@@ -141,5 +141,5 @@ All fonts are **SIL Open Font License**, bundled in `assets/fonts/` (no runtime 
 - [x] Splash (ink background, paper Dal, gold bars)
 - [x] In-app theme (light = paper/ink, dark = night/lapis)
 - [x] Card watermark (free tier): small monochrome lockup at 40% opacity
-- [ ] Play Store feature graphic 1024×500: ink background, wordmark in paper, a sample card at an angle
+- [x] Play Store feature graphic 1024×500 (`store/graphics/feature-graphic.svg`): ink background, wordmark in paper, a sample card at an angle
 - [ ] Social avatar: `diwenek-icon.svg`

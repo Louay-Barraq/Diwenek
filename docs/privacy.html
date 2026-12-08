@@ -1,0 +1,65 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><link rel="icon" href="icon.png"><title>سياسة الخصوصية · ديوانك</title></head><body>
+<header><img src="icon.png" alt=""><h1>سياسة الخصوصية</h1><p>آخر تحديث: 8 ديسمبر 2026</p><nav><a href="index.html">الرئيسية</a><a href="privacy.html">الخصوصية</a><a href="terms.html">الشروط</a><a href="delete-account.html">حذف الحساب</a></nav></header>
+<main>
+<p>يوضّح هذا المستند كيف يجمع تطبيق «ديوانك» (Diwenek، المعرّف com.louaybarraq.diwenek) البيانات ويستخدمها ويحميها. المطوّر والمسؤول عن البيانات: لؤي براق، البريد: <a href="mailto:louaybarraq@gmail.com">louaybarraq@gmail.com</a>.</p>
+
+<h2>البيانات التي نجمعها</h2>
+<ul>
+<li><strong>معرّف الحساب:</strong> عند فتح التطبيق ننشئ حساباً مجهولاً (Firebase Authentication). إن اخترت ربط حساب Google أو البريد الإلكتروني فنحفظ بريدك واسمك وصورتك كما يوفّرها مزوّد الدخول.</li>
+<li><strong>محتواك:</strong> نصوص الأبيات التي تحفظها، وإعدادات تصميم البطاقات، وأسماء مجموعاتك. تُخزَّن في Cloud Firestore مرتبطة بحسابك ولا يراها غيرك.</li>
+<li><strong>الصور والفيديو التي تختارها للاستخراج:</strong> تُرسَل إلى نموذج Google Gemini عبر Firebase AI Logic لاستخراج النص فقط. لا نحتفظ بها: المقاطع الكبيرة تُرفع مؤقتاً إلى Firebase Storage وتُحذف فور انتهاء الاستخراج.</li>
+<li><strong>الروابط:</strong> عند لصق رابط تيك توك أو يوتيوب نطلب من الخدمة العامة oEmbed الخاصة بالمنصّة عنوانَ المنشور ووصفه وصورته المصغّرة فقط. لا نحمّل الفيديو.</li>
+<li><strong>عدّاد الاستخدام المجاني:</strong> عدد عمليات الاستخراج في اليوم.</li>
+<li><strong>الاشتراك:</strong> تتم المدفوعات عبر Google Play. نستخدم RevenueCat لمعرفة حالة اشتراكك، ويتلقّى معرّف حسابك المجهول ومعلومات الشراء. لا نصل إلى بيانات بطاقتك.</li>
+<li><strong>سلامة التطبيق:</strong> يستخدم Firebase App Check واجهة Play Integrity للتحقق من أن الطلبات صادرة عن نسخة أصلية من التطبيق.</li>
+</ul>
+
+<h2>كيف نستخدم البيانات</h2>
+<p>لتقديم ميزات التطبيق فقط: الاستخراج، والحفظ والمزامنة، وتطبيق حدود الخطة المجانية، وتفعيل اشتراك برو. لا نبيع بياناتك، ولا نستخدمها للإعلانات، ولا نتتبّعك عبر تطبيقات أخرى.</p>
+
+<h2>مزوّدو الخدمة</h2>
+<ul>
+<li>Google Firebase (المصادقة، Firestore، Storage، App Check، AI Logic / Gemini): <a href="https://firebase.google.com/support/privacy">سياسة الخصوصية</a></li>
+<li>RevenueCat (إدارة الاشتراكات): <a href="https://www.revenuecat.com/privacy">سياسة الخصوصية</a></li>
+<li>Google Play (الفوترة) وتسجيل الدخول عبر Google.</li>
+</ul>
+<p>البيانات مشفّرة أثناء النقل (HTTPS) وعند التخزين لدى Google.</p>
+
+<h2>الاحتفاظ والحذف</h2>
+<p>نحتفظ ببياناتك ما دام حسابك قائماً. يمكنك حذف حسابك وكل بياناتك في أي وقت من: <em>حسابي ← حذف الحساب وكل البيانات</em>، أو بمراسلتنا (انظر <a href="delete-account.html">صفحة حذف الحساب</a>). يتم الحذف فوراً من قاعدة البيانات، وقد تبقى نسخ احتياطية لدى Google مدة أقصاها 30 يوماً.</p>
+
+<h2>الأطفال</h2>
+<p>التطبيق غير موجّه لمن هم دون 13 عاماً، ولا نجمع بياناتهم عن قصد.</p>
+
+<h2>حقوقك</h2>
+<p>لك الحق في الاطّلاع على بياناتك وتصحيحها وحذفها. راسلنا على البريد أعلاه.</p>
+
+<h2>التغييرات</h2>
+<p>سننشر أي تعديل على هذه الصفحة مع تحديث تاريخها.</p>
+
+<hr>
+<div class="en">
+<h2>Privacy Policy (English)</h2>
+<p class="muted">Last updated: December 8, 2026</p>
+<p>This policy explains how <strong>Diwenek</strong> (package com.louaybarraq.diwenek) handles your data. Developer and data controller: Louay Barraq, <a href="mailto:louaybarraq@gmail.com">louaybarraq@gmail.com</a>.</p>
+<h3>Data we collect</h3>
+<ul>
+<li><strong>Account identifier:</strong> an anonymous Firebase Authentication account is created on first launch. If you link Google or email, we store your email, name and photo as provided by that sign-in provider.</li>
+<li><strong>Your content:</strong> the verse text you save, card design settings and collection names, stored in Cloud Firestore under your account and visible only to you.</li>
+<li><strong>Photos and videos you choose to extract from:</strong> sent to Google Gemini via Firebase AI Logic only to extract text. They are not retained. Large videos are uploaded temporarily to Firebase Storage and deleted as soon as extraction finishes.</li>
+<li><strong>Links:</strong> for TikTok/YouTube links we call the platform's public oEmbed endpoint to get the post's title, caption and thumbnail. We never download the video.</li>
+<li><strong>Free-tier usage counter:</strong> the number of extractions per day.</li>
+<li><strong>Subscriptions:</strong> billed by Google Play. RevenueCat receives your anonymous user ID and purchase information to tell the app whether you have Pro. We never see your payment card details.</li>
+<li><strong>App integrity:</strong> Firebase App Check uses Play Integrity to verify that requests come from a genuine copy of the app.</li>
+</ul>
+<h3>How we use it</h3>
+<p>Only to provide the app's features: extraction, saving and sync, free-plan limits and Pro access. We do not sell your data, use it for advertising, or track you across other apps.</p>
+<h3>Processors</h3>
+<p>Google Firebase (Auth, Firestore, Storage, App Check, AI Logic / Gemini), RevenueCat, Google Play Billing and Google Sign-In. Data is encrypted in transit (HTTPS) and at rest.</p>
+<h3>Retention and deletion</h3>
+<p>We keep your data while your account exists. Delete your account and all data at any time in <em>Profile → Delete account and all data</em>, or by emailing us (see <a href="delete-account.html">account deletion</a>). Deletion is immediate. Google backups may retain copies for up to 30 days.</p>
+<h3>Children</h3><p>Diwenek is not directed at children under 13 and we do not knowingly collect their data.</p>
+<h3>Your rights</h3><p>You may access, correct or delete your data by contacting us at the email above.</p>
+<h3>Changes</h3><p>We'll post any changes on this page and update the date.</p>
+</div>
+</main></body></html>
