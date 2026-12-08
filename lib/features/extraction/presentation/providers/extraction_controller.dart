@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/constants/app_limits.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../paywall/presentation/pro_providers.dart';
+import '../../data/image_downscale.dart';
 import '../../data/link_preview_service.dart';
 import '../../data/poetry_ai_service.dart';
 import '../../data/usage_quota_service.dart';
@@ -85,10 +87,7 @@ class ExtractionController extends Notifier<ExtractionState> {
       }
 
       final poem = switch (input) {
-        ImageInput(:final file) => await ai.fromImage(
-            await file.readAsBytes(),
-            mimeType: PoetryAiService.imageMimeType(file.path),
-          ),
+        ImageInput(:final file) => await _fromImage(ai, file),
         FramesInput(:final frames) => await ai.fromFrames(frames),
         VideoInput(:final file) => await ai.fromVideo(file, uid: uid),
         LinkInput(:final preview) => await ai.fromCaption(
@@ -122,6 +121,17 @@ class ExtractionController extends Notifier<ExtractionState> {
         VideoInput() => 'جارٍ الاستماع إلى المقطع واستخراج الأبيات...',
         LinkInput() => 'جارٍ تحليل المنشور...',
       };
+
+  /// Reads the image and caps its size before sending it, whatever its
+  /// source (picker, camera or another app's share sheet).
+  Future<PoemEntity> _fromImage(PoetryAiService ai, File file) async {
+    final img = await downscaleForAi(
+      await file.readAsBytes(),
+      mimeType: PoetryAiService.imageMimeType(file.path),
+      maxSide: AppLimits.maxImageSide,
+    );
+    return ai.fromImage(img.bytes, mimeType: img.mimeType);
+  }
 }
 
 final extractionControllerProvider =

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../core/constants/app_limits.dart';
 import '../../../../shared/widgets/common.dart';
 import '../../../paywall/presentation/pro_providers.dart';
 import '../providers/extraction_controller.dart';
@@ -30,9 +31,9 @@ class _ImagePreviewPageState extends ConsumerState<ImagePreviewPage> {
     try {
       final picked = await ImagePicker().pickImage(
         source: source,
-        maxWidth: 2048,
-        maxHeight: 2048,
-        imageQuality: 88,
+        maxWidth: AppLimits.maxImageSide,
+        maxHeight: AppLimits.maxImageSide,
+        imageQuality: AppLimits.aiJpegQuality,
       );
       if (picked != null) setState(() => _file = File(picked.path));
     } catch (e) {

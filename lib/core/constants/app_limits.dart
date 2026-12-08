@@ -15,4 +15,16 @@ abstract final class AppLimits {
 
   /// Maximum frames the user can pick from a video.
   static const maxFrames = 6;
+
+  /// Longest side of a picked image sent to the AI. Gemini bills images by
+  /// 768 px tile, so 1536 px keeps a phone screenshot at ~2 tiles instead
+  /// of 6+, while verse text stays easily legible.
+  static const maxImageSide = 1536.0;
+
+  /// Longest side of a captured video frame. On-screen verses are large, so
+  /// 1024 px is plenty and keeps each frame to ~2 tiles.
+  static const maxFrameSide = 1024;
+
+  /// JPEG quality for images and frames sent to the AI.
+  static const aiJpegQuality = 85;
 }
