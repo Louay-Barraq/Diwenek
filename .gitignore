@@ -49,3 +49,6 @@ design/
 
 # Secrets
 lib/core/constants/api_keys.dart
+
+# Local build config (RevenueCat keys etc.)
+config/env.json

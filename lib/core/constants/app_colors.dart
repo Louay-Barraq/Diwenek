@@ -1,51 +1,60 @@
 import 'package:flutter/material.dart';
-import 'package:diwenek/features/library/domain/entities/collection_entity.dart';
 
-class AppColors {
-  // Collection Colors (Backgrounds)
-  static const Color collectionLove = Color(0xFFFFEBEE); 
-  static const Color collectionWisdom = Color(0xFFFFF8E1);
-  static const Color collectionPreIslamic = Color(0xFFF1F8E9);
-  static const Color collectionMyPicks = Color(0xFFE3F2FD);
-  static const Color collectionDefault = Color(0xFFF5F5F5);
+/// Brand palette (see brand/BRAND_BOOK.md).
+abstract final class BrandColors {
+  static const ink = Color(0xFF13235B);
+  static const paper = Color(0xFFF7F2E7);
+  static const gold = Color(0xFFD4A64A);
+  static const goldText = Color(0xFF7F5F17);
+  static const lapis = Color(0xFF8FA6FF);
+  static const night = Color(0xFF0B1026);
+  static const nightSurface = Color(0xFF151B38);
+  static const text = Color(0xFF1C1B22);
+  static const muted = Color(0xFF6B6577);
+  static const nightText = Color(0xFFECE6D8);
+  static const nightMuted = Color(0xFFA3A9C7);
+  static const success = Color(0xFF276B4E);
+  static const warning = Color(0xFF9A5B00);
+  static const error = Color(0xFFB3261E);
+}
 
-  // Accent Colors (For text/icons on the above backgrounds)
-  static const Color accentLove = Color(0xFFC62828);
-  static const Color accentWisdom = Color(0xFFF9A825);
-  static const Color accentPreIslamic = Color(0xFF558B2F);
-  static const Color accentMyPicks = Color(0xFF1565C0);
-  static const Color accentDefault = Color(0xFF455A64);
-
-  static const List<Color> presets = [
-    Color(0xFFC62828), // Ruby
-    Color(0xFFF9A825), // Amber
-    Color(0xFF2E7D32), // Emerald
-    Color(0xFF1565C0), // Sapphire
-    Color(0xFF6A1B9A), // Amethyst
-    Color(0xFF455A64), // Slate
+/// Accent colours users can pick for collections.
+abstract final class CollectionColors {
+  static const presets = <Color>[
+    Color(0xFF13235B), // ink
+    Color(0xFFB3261E), // ruby
+    Color(0xFF9A5B00), // amber
+    Color(0xFF276B4E), // emerald
+    Color(0xFF0F4C5C), // turquoise
+    Color(0xFF6A1B9A), // amethyst
   ];
 
-  static Color getCollectionColor(CollectionEntity collection) {
-    if (collection.colorValue != null) {
-      return Color(collection.colorValue!).withOpacity(0.12);
-    }
-    final name = collection.name;
-    if (name.contains('الحب')) return collectionLove;
-    if (name.contains('أمثال')) return collectionWisdom;
-    if (name.contains('الجاهلي')) return collectionPreIslamic;
-    if (name.contains('مختاراتي')) return collectionMyPicks;
-    return collectionDefault;
-  }
+  static Color accent(int? value) => value != null ? Color(value) : presets.first;
+}
 
-  static Color getCollectionAccent(CollectionEntity collection) {
-    if (collection.colorValue != null) {
-      return Color(collection.colorValue!);
-    }
-    final name = collection.name;
-    if (name.contains('الحب')) return accentLove;
-    if (name.contains('أمثال')) return accentWisdom;
-    if (name.contains('الجاهلي')) return accentPreIslamic;
-    if (name.contains('مختاراتي')) return accentMyPicks;
-    return accentDefault;
-  }
+/// Background colours offered in the card designer.
+abstract final class CardColors {
+  static const backgrounds = <Color>[
+    BrandColors.paper,
+    Color(0xFFFFFFFF),
+    BrandColors.ink,
+    BrandColors.night,
+    Color(0xFFE9DFC7), // sand
+    Color(0xFF3E4A2F), // olive
+    Color(0xFFF3E1DD), // rose
+    Color(0xFF0F4C5C), // turquoise
+  ];
+
+  static const textColors = <Color>[
+    BrandColors.text,
+    BrandColors.ink,
+    BrandColors.paper,
+    Color(0xFFFFFFFF),
+    BrandColors.gold,
+    Color(0xFF7F1D1D),
+  ];
+
+  /// Readable text colour for a given background.
+  static Color onBackground(Color bg) =>
+      bg.computeLuminance() > 0.4 ? BrandColors.text : BrandColors.paper;
 }

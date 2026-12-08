@@ -1,256 +1,149 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart'; // Import GoogleFonts
-import '../../../../config/theme/app_theme.dart';
 
-class AddContentPage extends StatefulWidget {
+import '../../../../config/routes/app_router.dart';
+import '../../../../core/constants/app_limits.dart';
+import '../../../../shared/widgets/common.dart';
+import '../../../paywall/presentation/pro_providers.dart';
+import '../../domain/entities/poem_entity.dart';
+import '../widgets/extraction_runner.dart';
+
+/// Hub: choose where to extract poetry from.
+class AddContentPage extends ConsumerWidget {
   const AddContentPage({super.key});
 
   @override
-  State<AddContentPage> createState() => _AddContentPageState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isPro = ref.watch(isProProvider).value ?? false;
+    final theme = Theme.of(context);
+    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
 
-class _AddContentPageState extends State<AddContentPage> {
-  final TextEditingController _urlController = TextEditingController();
-
-  @override
-  void dispose() {
-    _urlController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('إضافة محتوى'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              // If can't pop, go back to home page (or another appropriate default)
-              context.goNamed('home');
-            }
-          },
-        ),
-      ),
+      appBar: AppBar(title: const Text('إضافة قصيدة')),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Header Question
-              Text(
-                'من أين تريد استخراج الشعر؟',
-                style: GoogleFonts.amiri( // Keep Amiri
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.onSurface,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          children: [
+            Text('من أين تريد استخراج الشعر؟', style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            QuotaHint(isPro: isPro),
+            const SizedBox(height: 20),
+            _SourceTile(
+              icon: Icons.image_outlined,
+              title: 'صورة',
+              subtitle: 'لقطة شاشة أو صورة لديوان أو منشور',
+              onTap: () => context.push(Routes.image),
+            ),
+            _SourceTile(
+              icon: Icons.movie_outlined,
+              title: 'مقطع فيديو',
+              subtitle: 'نستمع إلى الإلقاء ونقرأ الأبيات على الشاشة (حتى ${AppLimits.maxVideoDuration.inSeconds} ثانية)',
+              trailing: isPro ? null : const ProBadge(),
+              onTap: () => context.push(Routes.video),
+            ),
+            _SourceTile(
+              icon: Icons.burst_mode_outlined,
+              title: 'لقطات من فيديو',
+              subtitle: 'اختر اللحظات التي تظهر فيها الأبيات مكتوبة',
+              onTap: () => context.push(Routes.frames),
+            ),
+            _SourceTile(
+              icon: Icons.link_rounded,
+              title: 'رابط تيك توك أو يوتيوب',
+              subtitle: 'نقرأ الأبيات من وصف المنشور وصورة غلافه',
+              onTap: () => context.push(Routes.link),
+            ),
+            _SourceTile(
+              icon: Icons.edit_note_rounded,
+              title: 'كتابة يدوية',
+              subtitle: 'اكتب الأبيات بنفسك',
+              onTap: () => context.push(Routes.editor, extra: const PoemEntity(verses: [])),
+            ),
+            if (isAndroid) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                textAlign: TextAlign.center, // Centered
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'اختر المصدر وسنقوم باستخراج الأبيات تلقائياً',
-                style: GoogleFonts.cairo(
-                  fontSize: 14,
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-
-              // 1. Image Upload Card
-              _ContentSourceCard(
-                icon: Icons.image_outlined,
-                title: 'استيراد صورة',
-                subtitle: 'صورة من المعرض تحتوي على نص',
-                onTap: () => context.pushNamed('imagePreview'),
-              ),
-              const SizedBox(height: 16),
-
-              // 2. Video Upload Card
-              _ContentSourceCard(
-                icon: Icons.videocam_outlined,
-                title: 'استيراد فيديو',
-                subtitle: 'فيديو يحتوي على إلقاء شعري',
-                onTap: () => context.pushNamed('videoPreview'),
-              ),
-
-              const SizedBox(height: 32),
-
-              // 3. OR Separator
-              Row(
-                children: [
-                  Expanded(
-                      child: Divider(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withOpacity(0.2))),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      'أو عن طريق الرابط',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withOpacity(0.5),
-                          ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.tips_and_updates_outlined, color: theme.colorScheme.onPrimaryContainer),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'نصيحة: في تيك توك اضغط «مشاركة» ثم «حفظ الفيديو»، أو شارك المقطع مباشرةً إلى ديوانك.',
+                        style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onPrimaryContainer),
+                      ),
                     ),
-                  ),
-                  Expanded(
-                      child: Divider(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withOpacity(0.2))),
-                ],
-              ),
-
-              const SizedBox(height: 32),
-
-              // 4. Video Link Input
-              TextField(
-                controller: _urlController,
-                decoration: InputDecoration(
-                  hintText: 'لصق رابط تيك توك...', // Specific hint
-                  hintStyle: GoogleFonts.cairo(
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
-                  ),
-                  prefixIcon: Icon(Icons.link,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white
-                          : Theme.of(context).colorScheme.primary),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  filled: true,
-                  fillColor: Theme.of(context).cardTheme.color,
-                  suffixIcon: IconButton(
-                    icon: Icon(Icons.paste,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white
-                            : Theme.of(context).colorScheme.primary),
-                    onPressed: () {
-                      _urlController.text = "https://tiktok.com/@poet/video/123";
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // AI Disclaimer
-              Align(
-                alignment: Alignment.centerRight, // RTL alignment
-                child: Text(
-                  'سيتم استخراج الأبيات الشعرية تلقائياً باستخدام الذكاء الاصطناعي',
-                  style: GoogleFonts.cairo(
-                    fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-                  ),
-                  textAlign: TextAlign.right,
-                ),
-              ),
-
-              const SizedBox(height: 32),
-
-              // 5. Action Button
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: () {
-                    // Navigate based on whether URL is provided
-                    if (_urlController.text.isNotEmpty) {
-                      context.pushNamed('videoPreview');
-                    } else {
-                      // Optionally, navigate to image preview as a default or show error
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('الرجاء إدخال رابط أو اختيار صورة')),
-                      );
-                    }
-                  },
-                  child: Text(
-                    'استخراج',
-                    style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 16),
-                  ),
+                  ],
                 ),
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-// Reusable card widget for image/video source selection
-class _ContentSourceCard extends StatelessWidget {
+class _SourceTile extends StatelessWidget {
+  const _SourceTile({required this.icon, required this.title, required this.subtitle, required this.onTap, this.trailing});
+
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-
-  const _ContentSourceCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero, // Remove default card margin
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      elevation: 2,
-      shadowColor: Theme.of(context).cardTheme.shadowColor,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white.withOpacity(0.1)
-                      : Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                  shape: BoxShape.circle,
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: theme.colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: theme.dividerColor),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, color: theme.colorScheme.onPrimaryContainer),
                 ),
-                child: Icon(
-                  icon,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Theme.of(context).colorScheme.primary,
-                  size: 32,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Text(title, style: theme.textTheme.titleSmall),
+                        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+                      ]),
+                      const SizedBox(height: 2),
+                      Text(subtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: AppTheme.amiriTitleMedium.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: GoogleFonts.cairo(
-                  fontSize: 14,
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-                ),
-              ),
-            ],
+                Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
+              ],
+            ),
           ),
         ),
       ),

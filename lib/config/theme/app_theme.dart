@@ -1,232 +1,204 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-class AppTheme {
-  // -----------------------------------------------------------------------------
-  // Colors
-  // -----------------------------------------------------------------------------
-  static const Color primaryColor = Color(0xFF07249c);
-  static const Color secondaryColor = Color(0xFF5C7CFA); // Lighter blue for accents
-  
-  // Light Mode Colors
-  static const Color lightBackground = Color(0xFFF8F9FD); // Very light blue-grey
-  static const Color lightSurface = Colors.white;
-  static const Color lightTextPrimary = Color(0xFF1A1A1A);
-  static const Color lightTextSecondary = Color(0xFF757575);
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_fonts.dart';
 
-  // Dark Mode Colors
-  static const Color darkBackground = Color(0xFF0F172A); // Slate 900
-  static const Color darkSurface = Color(0xFF1E293B);    // Slate 800
-  static const Color darkTextPrimary = Color(0xFFF1F5F9);
-  static const Color darkTextSecondary = Color(0xFF94A3B8);
-
-  // -----------------------------------------------------------------------------
-  // Text Styles (UI Titles - Amiri)
-  // -----------------------------------------------------------------------------
-  static TextStyle get amiriTitleLarge => GoogleFonts.amiri(
-    fontWeight: FontWeight.bold,
-    fontSize: 26, // Increased from 22
-  );
-  static TextStyle get amiriTitleMedium => GoogleFonts.amiri(
-    fontWeight: FontWeight.bold,
-    fontSize: 18,
-  );
-  static TextStyle get amiriTitleSmall => GoogleFonts.amiri(
-    fontWeight: FontWeight.w600,
-    fontSize: 16,
-  );
-
-  // -----------------------------------------------------------------------------
-  // Text Styles (Poetry specific)
-  // -----------------------------------------------------------------------------
-  static TextStyle get poetryTitleStyle => GoogleFonts.amiri(
-    fontWeight: FontWeight.bold,
-    height: 1.5,
-  );
-
-  static TextStyle get poetryBodyStyle => GoogleFonts.amiri(
-    height: 1.8, // More breathing room for poetry
-  );
-
-  // -----------------------------------------------------------------------------
-  // Light Theme
-  // -----------------------------------------------------------------------------
-  static ThemeData get lightTheme {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: primaryColor,
+abstract final class AppTheme {
+  static ThemeData get light => _build(
         brightness: Brightness.light,
-        primary: primaryColor,
-        secondary: secondaryColor,
-        surface: lightSurface,
-        background: lightBackground,
-        onBackground: lightTextPrimary,
-        onSurface: lightTextPrimary,
-      ),
-      scaffoldBackgroundColor: lightBackground,
-      
-      // Typography
-      textTheme: GoogleFonts.cairoTextTheme().apply(
-        bodyColor: lightTextPrimary,
-        displayColor: lightTextPrimary,
-      ),
+        primary: BrandColors.ink,
+        onPrimary: BrandColors.paper,
+        background: BrandColors.paper,
+        surface: Colors.white,
+        surfaceAlt: const Color(0xFFEFE8D8),
+        text: BrandColors.text,
+        muted: BrandColors.muted,
+        outline: const Color(0xFFE3DAC6),
+      );
 
-      // App Bar
-      appBarTheme: AppBarTheme(
-        backgroundColor: lightBackground,
-        elevation: 0,
-        centerTitle: true,
-        scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: primaryColor),
-        titleTextStyle: amiriTitleLarge.copyWith(color: primaryColor), // Keep Amiri for AppBar title (Brand) or revert? User said "Keep home header... change all the rest". AppBar title usually matches. I'll keep it Amiri for now as it looks like a logo.
-      ),
-
-      // Cards
-      cardTheme: CardThemeData(
-        color: lightSurface,
-        elevation: 2,
-        shadowColor: primaryColor.withOpacity(0.1),
-        margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-
-      // Buttons
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
-          elevation: 4,
-          shadowColor: primaryColor.withOpacity(0.4),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          textStyle: GoogleFonts.cairo(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
-      ),
-      
-      // Input Fields
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: lightSurface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade200),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: primaryColor, width: 2),
-        ),
-        hintStyle: GoogleFonts.cairo(
-          color: Colors.grey.shade400,
-          fontSize: 14,
-        ),
-      ),
-    );
-  }
-
-  // -----------------------------------------------------------------------------
-  // Dark Theme
-  // -----------------------------------------------------------------------------
-  static ThemeData get darkTheme {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: primaryColor,
+  static ThemeData get dark => _build(
         brightness: Brightness.dark,
-        primary: secondaryColor,
-        secondary: secondaryColor,
-        surface: darkSurface,
-        background: darkBackground,
-        onBackground: darkTextPrimary,
-        onSurface: darkTextPrimary,
-      ),
-      scaffoldBackgroundColor: darkBackground,
+        primary: BrandColors.lapis,
+        onPrimary: BrandColors.night,
+        background: BrandColors.night,
+        surface: BrandColors.nightSurface,
+        surfaceAlt: const Color(0xFF1E2548),
+        text: BrandColors.nightText,
+        muted: BrandColors.nightMuted,
+        outline: const Color(0xFF2A3260),
+      );
 
-      // Typography
-      textTheme: GoogleFonts.cairoTextTheme(ThemeData.dark().textTheme).apply(
-        bodyColor: darkTextPrimary,
-        displayColor: darkTextPrimary,
-      ),
+  static ThemeData _build({
+    required Brightness brightness,
+    required Color primary,
+    required Color onPrimary,
+    required Color background,
+    required Color surface,
+    required Color surfaceAlt,
+    required Color text,
+    required Color muted,
+    required Color outline,
+  }) {
+    final scheme = ColorScheme(
+      brightness: brightness,
+      primary: primary,
+      onPrimary: onPrimary,
+      primaryContainer: brightness == Brightness.light ? const Color(0xFFDDE2F5) : const Color(0xFF26306A),
+      onPrimaryContainer: brightness == Brightness.light ? BrandColors.ink : BrandColors.nightText,
+      secondary: BrandColors.gold,
+      onSecondary: BrandColors.ink,
+      tertiary: brightness == Brightness.light ? BrandColors.goldText : BrandColors.gold,
+      onTertiary: BrandColors.ink,
+      error: brightness == Brightness.light ? BrandColors.error : const Color(0xFFFFB4AB),
+      onError: Colors.white,
+      surface: surface,
+      onSurface: text,
+      onSurfaceVariant: muted,
+      surfaceContainerLowest: background,
+      surfaceContainerLow: background,
+      surfaceContainer: surface,
+      surfaceContainerHigh: surfaceAlt,
+      surfaceContainerHighest: surfaceAlt,
+      outline: outline,
+      outlineVariant: outline,
+    );
 
-      // Global Icon Theme (for icons outside AppBar)
-      iconTheme: const IconThemeData(color: Colors.white),
+    final base = ThemeData(brightness: brightness, useMaterial3: true, fontFamily: AppFonts.ui);
+    final textTheme = base.textTheme
+        .copyWith(
+          displaySmall: const TextStyle(fontFamily: AppFonts.display, fontSize: 34, fontWeight: FontWeight.w700),
+          headlineMedium: const TextStyle(fontFamily: AppFonts.display, fontSize: 28, fontWeight: FontWeight.w700),
+          headlineSmall: const TextStyle(fontFamily: AppFonts.display, fontSize: 24, fontWeight: FontWeight.w700),
+          titleLarge: const TextStyle(fontFamily: AppFonts.display, fontSize: 22, fontWeight: FontWeight.w700),
+          titleMedium: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          titleSmall: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          bodyLarge: const TextStyle(fontSize: 16, height: 1.5),
+          bodyMedium: const TextStyle(fontSize: 14, height: 1.5),
+          bodySmall: const TextStyle(fontSize: 12, height: 1.4),
+          labelLarge: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        )
+        .apply(bodyColor: text, displayColor: text);
 
-      // App Bar
+    final radius = BorderRadius.circular(14);
+
+    return base.copyWith(
+      colorScheme: scheme,
+      scaffoldBackgroundColor: background,
+      textTheme: textTheme,
+      dividerColor: outline,
       appBarTheme: AppBarTheme(
-        backgroundColor: darkBackground,
+        backgroundColor: background,
+        foregroundColor: brightness == Brightness.light ? BrandColors.ink : text,
         elevation: 0,
-        centerTitle: true,
         scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: Colors.white),
-        actionsIconTheme: const IconThemeData(color: Colors.white),
-        titleTextStyle: amiriTitleLarge.copyWith(color: Colors.white),
-      ),
-
-      // Cards
-      cardTheme: CardThemeData(
-        color: darkSurface,
-        elevation: 2,
-        shadowColor: Colors.black.withOpacity(0.3),
-        margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+        centerTitle: true,
+        titleTextStyle: TextStyle(
+          fontFamily: AppFonts.display,
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          color: brightness == Brightness.light ? BrandColors.ink : text,
         ),
       ),
-
-      // Buttons
+      cardTheme: CardThemeData(
+        color: surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: outline)),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
-          elevation: 4,
-          shadowColor: Colors.black.withOpacity(0.4),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          textStyle: GoogleFonts.cairo(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
+          disabledBackgroundColor: outline,
+          elevation: 0,
+          minimumSize: const Size.fromHeight(52),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          shape: RoundedRectangleBorder(borderRadius: radius),
+          textStyle: const TextStyle(fontFamily: AppFonts.ui, fontWeight: FontWeight.w700, fontSize: 16),
         ),
       ),
-      
-      // Input Fields
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(borderRadius: radius),
+          textStyle: const TextStyle(fontFamily: AppFonts.ui, fontWeight: FontWeight.w700, fontSize: 16),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: primary,
+          minimumSize: const Size.fromHeight(52),
+          side: BorderSide(color: outline, width: 1.5),
+          shape: RoundedRectangleBorder(borderRadius: radius),
+          textStyle: const TextStyle(fontFamily: AppFonts.ui, fontWeight: FontWeight.w700, fontSize: 16),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: brightness == Brightness.light ? BrandColors.ink : primary,
+          textStyle: const TextStyle(fontFamily: AppFonts.ui, fontWeight: FontWeight.w600, fontSize: 15),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: darkSurface,
+        fillColor: surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.white.withOpacity(0.1)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: primaryColor, width: 2),
-        ),
-        hintStyle: GoogleFonts.cairo(
-          color: Colors.white.withOpacity(0.3),
-          fontSize: 14,
-        ),
+        border: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: outline)),
+        enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: outline)),
+        focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: primary, width: 2)),
+        hintStyle: TextStyle(color: muted, fontSize: 14),
+        labelStyle: TextStyle(color: muted),
       ),
+      chipTheme: base.chipTheme.copyWith(
+        backgroundColor: surface,
+        selectedColor: scheme.primaryContainer,
+        side: BorderSide(color: outline),
+        labelStyle: TextStyle(fontFamily: AppFonts.ui, color: text),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: brightness == Brightness.light ? BrandColors.ink : surfaceAlt,
+        contentTextStyle: TextStyle(fontFamily: AppFonts.ui, color: brightness == Brightness.light ? BrandColors.paper : text),
+        shape: RoundedRectangleBorder(borderRadius: radius),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        titleTextStyle: TextStyle(fontFamily: AppFonts.display, fontSize: 22, fontWeight: FontWeight.w700, color: text),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: surface,
+        indicatorColor: scheme.primaryContainer,
+        elevation: 0,
+        height: 68,
+        labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
+              fontFamily: AppFonts.ui,
+              fontSize: 12,
+              fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+              color: s.contains(WidgetState.selected) ? (brightness == Brightness.light ? BrandColors.ink : primary) : muted,
+            )),
+        iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
+              color: s.contains(WidgetState.selected) ? (brightness == Brightness.light ? BrandColors.ink : primary) : muted,
+            )),
+      ),
+      sliderTheme: base.sliderTheme.copyWith(activeTrackColor: primary, thumbColor: primary),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? onPrimary : null),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primary : null),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      }),
     );
   }
 }

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:diwenek/config/theme/app_theme.dart';
-import 'package:diwenek/features/auth/presentation/providers/auth_provider.dart';
 
+import '../../../../config/routes/app_router.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
+
+/// Brand moment while we make sure a (possibly anonymous) user exists.
 class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
 
@@ -13,40 +15,22 @@ class SplashPage extends ConsumerStatefulWidget {
 }
 
 class _SplashPageState extends ConsumerState<SplashPage> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _fadeAnimation;
-  late Animation<Offset> _slideAnimation;
+  late final _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..forward();
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    );
+    _boot();
+  }
 
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.0, 0.6, curve: Curves.easeOut)),
-    );
-
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.2),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: const Interval(0.0, 0.6, curve: Curves.easeOutCubic)));
-
-    _controller.forward();
-
-    // Navigate after delay based on auth state
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) {
-        final authState = ref.read(authStateProvider);
-        if (authState.valueOrNull != null) {
-          context.goNamed('home');
-        } else {
-          context.goNamed('auth');
-        }
-      }
-    });
+  Future<void> _boot() async {
+    final results = await Future.wait([
+      ref.read(authRepositoryProvider).ensureSignedIn(),
+      Future<void>.delayed(const Duration(milliseconds: 900)),
+    ]);
+    if (!mounted) return;
+    final signedIn = results.first as bool;
+    context.go(signedIn ? Routes.home : Routes.auth);
   }
 
   @override
@@ -57,51 +41,20 @@ class _SplashPageState extends ConsumerState<SplashPage> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final fade = CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic);
     return Scaffold(
-      backgroundColor: AppTheme.primaryColor,
+      backgroundColor: BrandColors.ink,
       body: Center(
         child: FadeTransition(
-          opacity: _fadeAnimation,
-          child: SlideTransition(
-            position: _slideAnimation,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Logo Placeholder (Using Text for now)
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.1),
-                    border: Border.all(color: Colors.white.withOpacity(0.2), width: 2),
-                  ),
-                  child: const Icon(
-                    Icons.auto_stories_rounded,
-                    size: 64,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'ديوانك',
-                  style: GoogleFonts.cairo(
-                    fontSize: 42,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'ديوانك الرقمي لكل زمان',
-                  style: GoogleFonts.cairo(
-                    fontSize: 16,
-                    color: Colors.white.withOpacity(0.8),
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ],
-            ),
+          opacity: reduceMotion ? const AlwaysStoppedAnimation(1) : fade,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset('assets/images/logo_paper.png', width: 120, height: 120),
+              const SizedBox(height: 12),
+              Image.asset('assets/images/wordmark_paper.png', height: 44),
+            ],
           ),
         ),
       ),
