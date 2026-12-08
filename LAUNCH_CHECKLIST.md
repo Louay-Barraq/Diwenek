@@ -71,6 +71,8 @@ Status after the overnight session (2026-12-08). ✅ done · ⬜ needs you.
 - Run `flutter analyze && flutter test && ./build_release.sh`.
 
 ## Known limitations / next
+- **TikTok links can't supply captions any more.** TikTok's oEmbed now returns only an embed player: no title, caption or thumbnail. The link screen detects this and sends users to the screenshot or frame-picker flows, which work well because creators often show the full poem on screen. YouTube links still return title and thumbnail.
+- **App Check order:** AI calls no longer fail when an App Check token can't be fetched; they go out without one. Register Play Integrity (step 5) *before* you enforce App Check, or every extraction will be rejected.
 - The free quota is enforced on the client and by Firestore rules. A user can still reset it by signing out, which creates a new anonymous user. For hard limits, move the extraction call behind a Cloud Function that checks the counter and Pro status (RevenueCat webhook → custom claim).
 - iOS builds but isn't release-ready: bundle id is still `com.diwenek.diwenek`, there is no share extension, and RevenueCat has no iOS key.
 - `package:flutter/material.dart` → `material_ui` migration is muted in `analysis_options.yaml`. Do it when the ecosystem settles.

@@ -24,7 +24,7 @@
 • من صورة: صفحة كتاب، لقطة شاشة، لوحة خط.
 • من فيديو: اختر مقطعاً من معرضك أو شاركه مباشرة من تيك توك وإنستغرام إلى ديوانك.
 • من الإطارات: اختر لحظات محددة من المقطع ليقرأ منها ديوانك.
-• من رابط: الصق رابط تيك توك أو يوتيوب ليُقرأ وصف المنشور.
+• من رابط يوتيوب: يُقرأ عنوان المقطع وصورته المصغّرة.
 يفصل ديوانك الصدر عن العجز ويحافظ على التشكيل، تماماً كما في الدواوين المطبوعة.
 
 ✦ محرّر يحترم القصيدة
@@ -68,7 +68,7 @@ Diwenek turns any Arabic verse you see or hear into a beautifully typeset card y
 • From a photo: a book page, a screenshot, calligraphy.
 • From a video: pick a clip from your gallery, or share it straight from TikTok or Instagram.
 • From frames: choose exact moments in a clip for Diwenek to read.
-• From a link: paste a TikTok or YouTube link to read the post's caption.
+• From a YouTube link: reads the video's title and thumbnail.
 Diwenek separates each verse into its two hemistichs (sadr and ajuz) and keeps diacritics, just like a printed diwan.
 
 ✦ An editor that respects the poem
