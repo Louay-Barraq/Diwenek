@@ -33,6 +33,22 @@ android {
         versionName = flutter.versionName
     }
 
+    // dev: personal test build, installs next to the store app with every Pro feature unlocked.
+    // prod: the Play Store build.
+    flavorDimensions += "env"
+    productFlavors {
+        create("dev") {
+            dimension = "env"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            manifestPlaceholders["appName"] = "ديوانك Dev"
+        }
+        create("prod") {
+            dimension = "env"
+            manifestPlaceholders["appName"] = "ديوانك"
+        }
+    }
+
     signingConfigs {
         create("release") {
             if (keystorePropertiesFile.exists()) {
