@@ -80,13 +80,16 @@ class _FramePickerPageState extends ConsumerState<FramePickerPage> {
     try {
       final at = c.value.position;
       final size = c.value.size;
-      final scale = size.width > 0 ? (1280 / size.width).clamp(0.1, 1.0) : 1.0;
+      // Scale by the longest side so vertical videos are capped too.
+      const maxSide = AppLimits.maxFrameSide;
+      final longest = size.width > size.height ? size.width : size.height;
+      final scale = longest > 0 ? (maxSide / longest).clamp(0.1, 1.0) : 1.0;
       final bytes = await _thumbs.saveThumbnailToBytes(
         srcFile: _file!.path,
-        width: size.width > 0 ? (size.width * scale).round() : 1280,
-        height: size.height > 0 ? (size.height * scale).round() : 1280,
+        width: size.width > 0 ? (size.width * scale).round() : maxSide,
+        height: size.height > 0 ? (size.height * scale).round() : maxSide,
         format: 'jpeg',
-        quality: 90,
+        quality: AppLimits.aiJpegQuality,
         at: FcVideoThumbnailTime(at.inMilliseconds, FcVideoThumbnailTimeUnit.milliseconds),
       );
       if (bytes == null) throw Exception('no frame');
