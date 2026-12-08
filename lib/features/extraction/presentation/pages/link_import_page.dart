@@ -44,7 +44,15 @@ class _LinkImportPageState extends ConsumerState<LinkImportPage> {
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
-    if (text == null || text.isEmpty) return;
+    if (text == null || text.isEmpty) {
+      // iOS returns nothing when the user declines "Allow Paste".
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('تعذّرت قراءة الحافظة. اضغط مطولاً على الحقل ثم اختر «لصق».'),
+        ));
+      }
+      return;
+    }
     _controller.text = LinkPreviewService.extractUrl(text) ?? text;
     _fetch();
   }
@@ -137,21 +145,25 @@ class _LinkImportPageState extends ConsumerState<LinkImportPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: state.isLoading
-                        ? null
-                        : () => runExtraction(
-                              context,
-                              ref,
-                              LinkInput(preview),
-                              emptyHint: 'لم نجد أبياتاً في وصف المنشور أو غلافه. '
-                                  'احفظ الفيديو من التطبيق ثم استخرج الأبيات منه مباشرةً.',
-                            ),
-                    icon: const Icon(Icons.auto_awesome),
-                    label: const Text('استخراج الأبيات'),
-                  ),
-                  const SizedBox(height: 8),
-                  QuotaHint(isPro: isPro),
+                  if (!preview.hasContent)
+                    _NoCaptionPanel(platform: preview.platform)
+                  else ...[
+                    FilledButton.icon(
+                      onPressed: state.isLoading
+                          ? null
+                          : () => runExtraction(
+                                context,
+                                ref,
+                                LinkInput(preview),
+                                emptyHint: 'لم نجد أبياتاً في وصف المنشور أو غلافه. '
+                                    'احفظ الفيديو من التطبيق ثم استخرج الأبيات منه مباشرةً.',
+                              ),
+                      icon: const Icon(Icons.auto_awesome),
+                      label: const Text('استخراج الأبيات'),
+                    ),
+                    const SizedBox(height: 8),
+                    QuotaHint(isPro: isPro),
+                  ],
                 ],
                 const SizedBox(height: 24),
                 Container(
@@ -183,6 +195,49 @@ class _LinkImportPageState extends ConsumerState<LinkImportPage> {
             ),
           ),
           if (state.isLoading) BusyOverlay(message: state.stage ?? 'جارٍ الاستخراج...'),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown when a link gave us neither a caption nor a cover image (TikTok's
+/// oEmbed no longer returns either), so extraction would have nothing to read.
+class _NoCaptionPanel extends StatelessWidget {
+  const _NoCaptionPanel({required this.platform});
+  final String platform;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('$platform لا يشارك نص المنشور مع التطبيقات الأخرى', style: theme.textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Text(
+            'أسرع طريقة: خذ لقطة شاشة للأبيات حين تظهر مكتوبة على الفيديو '
+            '(كثيراً ما تُكتب كاملة في آخره)، ثم استخرجها من الصورة.',
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => context.pushReplacement(Routes.image),
+            icon: const Icon(Icons.image_outlined),
+            label: const Text('استخراج من لقطة شاشة'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => context.pushReplacement(Routes.frames),
+            icon: const Icon(Icons.burst_mode_outlined),
+            label: const Text('اختيار لقطات من فيديو محفوظ'),
+          ),
         ],
       ),
     );

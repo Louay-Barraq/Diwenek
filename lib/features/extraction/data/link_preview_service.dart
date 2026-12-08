@@ -15,6 +15,9 @@ class LinkPreview {
   final String? thumbnailUrl;
   final Uint8List? thumbnail;
 
+  /// Whether there's anything for the AI to read.
+  bool get hasContent => caption.isNotEmpty || thumbnail != null;
+
   const LinkPreview({
     required this.url,
     required this.platform,
