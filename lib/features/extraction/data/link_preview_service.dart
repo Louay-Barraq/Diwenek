@@ -37,8 +37,9 @@ class LinkPreviewService {
 
   static String? platformOf(String url) {
     final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
-    if (host.contains('tiktok.com')) return 'TikTok';
-    if (host.contains('youtube.com') || host == 'youtu.be') return 'YouTube';
+    bool isHost(String domain) => host == domain || host.endsWith('.$domain');
+    if (isHost('tiktok.com')) return 'TikTok';
+    if (isHost('youtube.com') || host == 'youtu.be') return 'YouTube';
     return null;
   }
 
