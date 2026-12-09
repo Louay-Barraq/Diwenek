@@ -15,8 +15,9 @@ import '../providers/library_providers.dart';
 import '../widgets/collection_dialogs.dart';
 
 class CardDetailPage extends ConsumerStatefulWidget {
-  const CardDetailPage({super.key, required this.cardId});
+  const CardDetailPage({super.key, required this.cardId, this.justSaved = false});
   final String cardId;
+  final bool justSaved;
 
   @override
   ConsumerState<CardDetailPage> createState() => _CardDetailPageState();

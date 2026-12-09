@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../config/theme/app_tokens.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/ui/ui.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -13,6 +14,28 @@ import '../widgets/collection_dialogs.dart';
 class CollectionDetailPage extends ConsumerWidget {
   const CollectionDetailPage({super.key, required this.collectionId});
   final String collectionId;
+
+  Future<void> _confirmRemove(BuildContext context, WidgetRef ref, PoemCardEntity card) async {
+    final uid = ref.read(currentUidProvider);
+    if (uid == null) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('إزالة من المجموعة؟'),
+        content: const Text('ستبقى البطاقة في مكتبتك.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('إزالة')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(libraryRepositoryProvider).removeCardFromCollection(uid, collectionId, card.id);
+    } catch (e) {
+      if (context.mounted) showErrorSnack(context, e);
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -38,6 +61,8 @@ class CollectionDetailPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const NavBackButton(label: 'المكتبة'),
+        leadingWidth: NavBackButton.width,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -56,7 +81,7 @@ class CollectionDetailPage extends ConsumerWidget {
                   context: context,
                   builder: (c) => AlertDialog(
                     title: const Text('حذف المجموعة؟'),
-                    content: const Text('ستبقى البطاقات محفوظة في «بطاقاتي».'),
+                    content: const Text('ستبقى البطاقات محفوظة في مكتبتك.'),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
                       FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حذف')),
@@ -85,28 +110,15 @@ class CollectionDetailPage extends ConsumerWidget {
           ? const EmptyState(
               icon: Icons.style_outlined,
               title: 'المجموعة فارغة',
-              message: 'افتح أي بطاقة واختر «أضف إلى مجموعة».',
+              message: 'افتح أي بطاقة واختر «نقل» لإضافتها هنا.',
             )
-          : CardGrid(
-              cards: cards,
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              onLongPress: (card) async {
-                final uid = ref.read(currentUidProvider);
-                if (uid == null) return;
-                final ok = await showDialog<bool>(
-                  context: context,
-                  builder: (c) => AlertDialog(
-                    title: const Text('إزالة من المجموعة؟'),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-                      FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('إزالة')),
-                    ],
-                  ),
-                );
-                if (ok == true) {
-                  await ref.read(libraryRepositoryProvider).removeCardFromCollection(uid, collection.id, card.id);
-                }
-              },
+          : CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.sm, AppSpacing.screen, AppSpacing.xxxl),
+                  sliver: CardGrid(cards: cards, onLongPress: (card) => _confirmRemove(context, ref, card)),
+                ),
+              ],
             ),
     );
   }

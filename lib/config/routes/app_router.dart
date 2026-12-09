@@ -8,7 +8,6 @@ import '../../features/auth/presentation/pages/auth_page.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
 import '../../features/editor/presentation/pages/card_customization_page.dart';
 import '../../features/extraction/domain/entities/poem_entity.dart';
-import '../../features/extraction/presentation/pages/add_content_page.dart';
 import '../../features/extraction/presentation/pages/frame_picker_page.dart';
 import '../../features/extraction/presentation/pages/image_preview_page.dart';
 import '../../features/extraction/presentation/pages/link_import_page.dart';
@@ -17,12 +16,11 @@ import '../../features/extraction/presentation/pages/video_preview_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/library/presentation/pages/card_detail_page.dart';
 import '../../features/library/presentation/pages/collection_detail_page.dart';
-import '../../features/library/presentation/pages/my_cards_page.dart';
-import '../../features/library/presentation/pages/my_collections_page.dart';
+import '../../features/library/presentation/pages/library_page.dart';
 import '../../features/paywall/presentation/paywall_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
-import '../../shared/widgets/scaffold_with_navbar.dart';
+import '../../shared/widgets/app_shell.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -35,10 +33,8 @@ abstract final class Routes {
   static const splash = '/splash';
   static const auth = '/auth';
   static const home = '/';
-  static const collections = '/collections';
-  static const cards = '/my-cards';
+  static const library = '/library';
   static const profile = '/profile';
-  static const add = '/add';
   static const image = '/add/image';
   static const video = '/add/video';
   static const frames = '/add/frames';
@@ -48,6 +44,13 @@ abstract final class Routes {
   static const paywall = '/pro';
   static String card(String id) => '/card/$id';
   static String collection(String id) => '/collection/$id';
+}
+
+/// Arguments for the card detail page.
+class CardDetailArgs {
+  /// True right after the card was saved, to confirm it in place.
+  final bool justSaved;
+  const CardDetailArgs({this.justSaved = false});
 }
 
 /// Arguments for the card designer.
@@ -93,20 +96,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, state) => _fade(state, const AuthPage()),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => MainScaffoldWithNavBar(navigationShell: shell),
+        builder: (context, state, shell) => AppShell(navigationShell: shell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomePage())]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.collections, builder: (_, _) => const MyCollectionsPage()),
-          ]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.cards, builder: (_, _) => const MyCardsPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.library, builder: (_, _) => const LibraryPage())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.profile, builder: (_, _) => const ProfilePage())]),
         ],
-      ),
-      GoRoute(
-        path: Routes.add,
-        parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (_, state) => _fade(state, const AddContentPage()),
       ),
       GoRoute(
         path: Routes.image,
@@ -155,7 +150,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/card/:id',
         parentNavigatorKey: rootNavigatorKey,
-        pageBuilder: (_, state) => _fade(state, CardDetailPage(cardId: state.pathParameters['id']!)),
+        pageBuilder: (_, state) => _fade(
+          state,
+          CardDetailPage(
+            cardId: state.pathParameters['id']!,
+            justSaved: (state.extra as CardDetailArgs?)?.justSaved ?? false,
+          ),
+        ),
       ),
       GoRoute(
         path: '/collection/:id',

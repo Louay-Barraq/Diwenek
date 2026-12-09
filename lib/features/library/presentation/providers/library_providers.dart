@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../data/library_repository.dart';
+import '../../domain/card_search.dart';
 import '../../domain/entities/collection_entity.dart';
 import '../../domain/entities/poem_card_entity.dart';
 
@@ -35,4 +36,31 @@ final cardByIdProvider = Provider.family<PoemCardEntity?, String>((ref, id) {
     if (c.id == id) return c;
   }
   return null;
+});
+
+/// Which half of the Library tab is showing.
+enum LibraryView { cards, collections }
+
+class LibraryViewNotifier extends Notifier<LibraryView> {
+  @override
+  LibraryView build() => LibraryView.cards;
+
+  void show(LibraryView view) => state = view;
+}
+
+final libraryViewProvider = NotifierProvider<LibraryViewNotifier, LibraryView>(LibraryViewNotifier.new);
+
+class LibraryQueryNotifier extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void update(String query) => state = query;
+}
+
+final libraryQueryProvider = NotifierProvider<LibraryQueryNotifier, String>(LibraryQueryNotifier.new);
+
+/// Cards matching the Library search field.
+final filteredCardsProvider = Provider<AsyncValue<List<PoemCardEntity>>>((ref) {
+  final query = ref.watch(libraryQueryProvider);
+  return ref.watch(userCardsProvider).whenData((cards) => searchCards(cards, query));
 });
