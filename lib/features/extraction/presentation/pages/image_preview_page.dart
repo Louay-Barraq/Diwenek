@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_limits.dart';
-import '../../../../shared/widgets/common.dart';
+import '../../../../shared/widgets/ui/ui.dart';
 import '../../../paywall/presentation/pro_providers.dart';
 import '../providers/extraction_controller.dart';
 import '../widgets/extraction_runner.dart';

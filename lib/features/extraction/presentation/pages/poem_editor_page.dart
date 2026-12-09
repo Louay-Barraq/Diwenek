@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../config/routes/app_router.dart';
 import '../../../../core/constants/app_fonts.dart';
-import '../../../../shared/widgets/common.dart';
+import '../../../../shared/widgets/ui/ui.dart';
 import '../../domain/entities/poem_entity.dart';
 import '../providers/poem_editor_provider.dart';
 

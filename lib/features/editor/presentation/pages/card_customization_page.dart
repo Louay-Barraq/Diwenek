@@ -8,7 +8,7 @@ import '../../../../config/routes/app_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_fonts.dart';
 import '../../../../shared/utils/card_export.dart';
-import '../../../../shared/widgets/common.dart';
+import '../../../../shared/widgets/ui/ui.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../extraction/domain/entities/poem_entity.dart';
 import '../../../library/domain/entities/poem_card_entity.dart';

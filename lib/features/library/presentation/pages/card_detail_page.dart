@@ -6,7 +6,7 @@ import 'package:screenshot/screenshot.dart';
 
 import '../../../../config/routes/app_router.dart';
 import '../../../../shared/utils/card_export.dart';
-import '../../../../shared/widgets/common.dart';
+import '../../../../shared/widgets/ui/ui.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../editor/presentation/widgets/poem_card_preview.dart';
 import '../../../paywall/presentation/pro_providers.dart';

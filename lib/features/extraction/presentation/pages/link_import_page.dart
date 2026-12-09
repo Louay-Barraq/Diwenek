@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../config/routes/app_router.dart';
 import '../../../../core/errors/app_exception.dart';
-import '../../../../shared/widgets/common.dart';
+import '../../../../shared/widgets/ui/ui.dart';
 import '../../../paywall/presentation/pro_providers.dart';
 import '../../data/link_preview_service.dart';
 import '../providers/extraction_controller.dart';

@@ -6,7 +6,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_limits.dart';
 import '../../../core/constants/legal.dart';
-import '../../../shared/widgets/common.dart';
+import '../../../shared/widgets/ui/ui.dart';
 import 'pro_providers.dart';
 
 final _offeringProvider = FutureProvider.autoDispose<Offering?>((ref) {

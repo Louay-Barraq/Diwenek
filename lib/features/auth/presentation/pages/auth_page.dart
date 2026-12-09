@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../config/routes/app_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/legal.dart';
-import '../../../../shared/widgets/common.dart';
+import '../../../../shared/widgets/ui/ui.dart';
 import '../providers/auth_providers.dart';
 
 /// Sign in / create an account. When the current user is anonymous, the

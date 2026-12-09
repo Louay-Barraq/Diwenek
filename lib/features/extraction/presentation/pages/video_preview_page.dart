@@ -7,7 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../../config/routes/app_router.dart';
 import '../../../../core/constants/app_limits.dart';
-import '../../../../shared/widgets/common.dart';
+import '../../../../shared/widgets/ui/ui.dart';
 import '../../../paywall/presentation/pro_providers.dart';
 import '../providers/extraction_controller.dart';
 import '../widgets/extraction_runner.dart';

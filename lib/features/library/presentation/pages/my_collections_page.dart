@@ -6,7 +6,7 @@ import '../../../../config/routes/app_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../shared/widgets/animations/fade_in_entry.dart';
-import '../../../../shared/widgets/common.dart';
+import '../../../../shared/widgets/ui/ui.dart';
 import '../../../editor/presentation/widgets/poem_card_preview.dart';
 import '../../domain/entities/collection_entity.dart';
 import '../providers/library_providers.dart';
