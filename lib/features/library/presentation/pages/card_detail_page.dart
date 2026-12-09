@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:screenshot/screenshot.dart';
 
 import '../../../../config/routes/app_router.dart';
+import '../../../../config/theme/theme_context.dart';
 import '../../../../shared/utils/card_export.dart';
 import '../../../../shared/widgets/ui/ui.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -62,7 +63,7 @@ class _CardDetailPageState extends ConsumerState<CardDetailPage> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
+            style: FilledButton.styleFrom(backgroundColor: c.colors.destructive),
             onPressed: () => Navigator.pop(c, true),
             child: const Text('حذف'),
           ),

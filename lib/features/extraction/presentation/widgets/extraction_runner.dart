@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../config/routes/app_router.dart';
+import '../../../../config/theme/theme_context.dart';
 import '../../../../shared/widgets/ui/ui.dart';
 import '../../domain/entities/poem_entity.dart';
 import '../providers/extraction_controller.dart';
@@ -63,13 +64,12 @@ class QuotaHint extends ConsumerWidget {
     if (isPro) return const SizedBox.shrink();
     final remaining = ref.watch(remainingExtractionsProvider).value;
     if (remaining == null) return const SizedBox.shrink();
-    final theme = Theme.of(context);
     return Text(
       remaining > 0
           ? 'متبقٍّ لك اليوم: $remaining من المحاولات المجانية'
-          : 'انتهت محاولاتك المجانية لليوم — تتجدّد غداً',
+          : 'انتهت محاولاتك المجانية لليوم، وتتجدّد غداً',
       textAlign: TextAlign.center,
-      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      style: context.textStyles.bodySmall,
     );
   }
 }

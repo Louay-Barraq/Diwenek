@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../config/routes/app_router.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../config/theme/theme_context.dart';
 import '../../../../shared/widgets/ui/ui.dart';
 import '../../../paywall/presentation/pro_providers.dart';
 import '../../data/link_preview_service.dart';
 import '../providers/extraction_controller.dart';
+import '../widgets/extraction_progress_view.dart';
 import '../widgets/extraction_runner.dart';
 
 /// Flow C: read verses from a TikTok/YouTube post's public caption and cover
@@ -80,11 +82,12 @@ class _LinkImportPageState extends ConsumerState<LinkImportPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(extractionControllerProvider);
     final isPro = ref.watch(isProProvider).value ?? false;
-    final theme = Theme.of(context);
+    final c = context.colors;
+    final text = context.textStyles;
     final preview = _preview;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('استيراد من رابط')),
+      appBar: AppBar(leading: const NavBackButton(), leadingWidth: NavBackButton.width, title: const Text('استيراد من رابط')),
       body: Stack(
         children: [
           SafeArea(
@@ -130,13 +133,13 @@ class _LinkImportPageState extends ConsumerState<LinkImportPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('${preview.platform}${preview.author != null ? ' · ${preview.author}' : ''}',
-                                  style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.tertiary)),
+                                  style: text.labelLarge?.copyWith(color: c.goldText)),
                               const SizedBox(height: 6),
                               Text(
                                 preview.caption.isEmpty ? 'لا يوجد وصف لهذا المنشور.' : preview.caption,
                                 maxLines: 6,
                                 overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodyMedium,
+                                style: text.bodyMedium,
                               ),
                             ],
                           ),
@@ -169,18 +172,18 @@ class _LinkImportPageState extends ConsumerState<LinkImportPage> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHigh,
+                    color: c.surface,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('الأبيات في الإلقاء الصوتي؟', style: theme.textTheme.titleSmall),
+                      Text('الأبيات في الإلقاء الصوتي؟', style: text.titleSmall),
                       const SizedBox(height: 6),
                       Text(
                         'الرابط يعطينا الوصف والغلاف فقط. للاستماع إلى الإلقاء، احفظ الفيديو من تيك توك '
                         '(مشاركة ← حفظ الفيديو) ثم اختره هنا.',
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: text.bodySmall?.copyWith(color: c.textSecondary),
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
@@ -194,7 +197,11 @@ class _LinkImportPageState extends ConsumerState<LinkImportPage> {
               ],
             ),
           ),
-          if (state.isLoading) BusyOverlay(message: state.stage ?? 'جارٍ الاستخراج...'),
+          if (state.progress case final progress?)
+            ExtractionProgressView(
+              progress: progress,
+              onCancel: ref.read(extractionControllerProvider.notifier).cancel,
+            ),
         ],
       ),
     );
@@ -209,22 +216,23 @@ class _NoCaptionPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = context.colors;
+    final text = context.textStyles;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.5),
+        color: c.goldSoft,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('$platform لا يشارك نص المنشور مع التطبيقات الأخرى', style: theme.textTheme.titleSmall),
+          Text('$platform لا يشارك نص المنشور مع التطبيقات الأخرى', style: text.titleSmall),
           const SizedBox(height: 6),
           Text(
             'أسرع طريقة: خذ لقطة شاشة للأبيات حين تظهر مكتوبة على الفيديو '
             '(كثيراً ما تُكتب كاملة في آخره)، ثم استخرجها من الصورة.',
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: text.bodySmall?.copyWith(color: c.textSecondary),
           ),
           const SizedBox(height: 12),
           FilledButton.icon(

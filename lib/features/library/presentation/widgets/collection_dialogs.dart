@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/ui/ui.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -48,7 +49,7 @@ Future<CollectionEntity?> showCollectionEditor(
                         color: p,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: color == p.toARGB32() ? Theme.of(c).colorScheme.onSurface : Colors.transparent,
+                          color: color == p.toARGB32() ? c.colors.textPrimary : Colors.transparent,
                           width: 2.5,
                         ),
                       ),
@@ -120,7 +121,7 @@ class _AddToCollectionSheet extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('أضف إلى مجموعة', style: Theme.of(context).textTheme.titleMedium),
+            Text('أضف إلى مجموعة', style: context.textStyles.titleMedium),
             const SizedBox(height: 8),
             Flexible(
               child: ListView(

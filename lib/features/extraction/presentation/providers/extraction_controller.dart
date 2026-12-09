@@ -49,23 +49,63 @@ class LinkInput extends ExtractionInput {
   const LinkInput(this.preview);
 }
 
+/// The visible steps of an extraction, in order.
+@immutable
+class ExtractionProgress {
+  const ExtractionProgress({required this.input, required this.steps, this.current = 0});
+
+  final ExtractionInput input;
+  final List<String> steps;
+
+  /// Index of the step in progress.
+  final int current;
+
+  ExtractionProgress advance() => ExtractionProgress(input: input, steps: steps, current: current + 1);
+
+  /// Honest per-source steps: preparing the input, then the AI call (which
+  /// reads the verses and splits sadr from ajuz in one pass).
+  factory ExtractionProgress.start(ExtractionInput input) => ExtractionProgress(
+        input: input,
+        steps: switch (input) {
+          ImageInput() => const ['تجهيز الصورة', 'قراءة الأبيات وفصل الشطرين'],
+          FramesInput() => const ['تجهيز اللقطات', 'قراءة الأبيات وحذف التكرار'],
+          VideoInput() => const ['تجهيز المقطع', 'الاستماع إلى الإلقاء وقراءة الأبيات'],
+          LinkInput() => const ['قراءة المنشور', 'استخراج الأبيات من الوصف والغلاف'],
+        },
+      );
+}
+
 @immutable
 class ExtractionState {
-  final bool isLoading;
-  final String? stage;
+  final ExtractionProgress? progress;
   final String? error;
   final bool needsPro;
 
-  const ExtractionState({this.isLoading = false, this.stage, this.error, this.needsPro = false});
+  const ExtractionState({this.progress, this.error, this.needsPro = false});
+
+  bool get isLoading => progress != null;
 }
 
 class ExtractionController extends Notifier<ExtractionState> {
+  /// Bumped by [cancel]; a running extraction whose token no longer matches
+  /// discards its result.
+  int _token = 0;
+
   @override
   ExtractionState build() => const ExtractionState();
 
   void clearError() => state = const ExtractionState();
 
-  /// Runs an extraction. Returns the poem, or null on failure (see [state]).
+  /// Abandons the running extraction. Its result is dropped and any free
+  /// extraction it used is refunded.
+  void cancel() {
+    if (!state.isLoading) return;
+    _token++;
+    state = const ExtractionState();
+  }
+
+  /// Runs an extraction. Returns the poem, or null on failure or cancel
+  /// (see [state]).
   Future<PoemEntity?> extract(ExtractionInput input) async {
     if (state.isLoading) return null;
     final uid = ref.read(currentUidProvider);
@@ -76,9 +116,12 @@ class ExtractionController extends Notifier<ExtractionState> {
     final isPro = ref.read(purchasesServiceProvider).isPro;
     final ai = ref.read(poetryAiServiceProvider);
     final quota = ref.read(usageQuotaServiceProvider);
+    final token = ++_token;
+    bool cancelled() => token != _token;
     var consumed = false;
 
-    state = ExtractionState(isLoading: true, stage: _stageFor(input));
+    var progress = ExtractionProgress.start(input);
+    state = ExtractionState(progress: progress);
     try {
       if (input is VideoInput && !isPro) throw const ProRequiredException();
       if (!isPro && input is! VideoInput) {
@@ -86,16 +129,29 @@ class ExtractionController extends Notifier<ExtractionState> {
         consumed = true;
       }
 
-      final poem = switch (input) {
-        ImageInput(:final file) => await _fromImage(ai, file),
-        FramesInput(:final frames) => await ai.fromFrames(frames),
-        VideoInput(:final file) => await ai.fromVideo(file, uid: uid),
-        LinkInput(:final preview) => await ai.fromCaption(
-            caption: preview.caption,
-            author: preview.author,
-            thumbnail: preview.thumbnail,
-          ),
-      };
+      final Future<PoemEntity> request;
+      switch (input) {
+        case ImageInput(:final file):
+          final image = await _prepareImage(file);
+          if (cancelled()) throw const _Cancelled();
+          progress = progress.advance();
+          state = ExtractionState(progress: progress);
+          request = ai.fromImage(image.bytes, mimeType: image.mimeType);
+        case FramesInput(:final frames):
+          progress = progress.advance();
+          state = ExtractionState(progress: progress);
+          request = ai.fromFrames(frames);
+        case VideoInput(:final file):
+          progress = progress.advance();
+          state = ExtractionState(progress: progress);
+          request = ai.fromVideo(file, uid: uid);
+        case LinkInput(:final preview):
+          progress = progress.advance();
+          state = ExtractionState(progress: progress);
+          request = ai.fromCaption(caption: preview.caption, author: preview.author, thumbnail: preview.thumbnail);
+      }
+      final poem = await request;
+      if (cancelled()) throw const _Cancelled();
 
       if (poem.isEmpty && consumed) {
         // Nothing found: don't charge the user for it.
@@ -104,8 +160,12 @@ class ExtractionController extends Notifier<ExtractionState> {
       }
       state = const ExtractionState();
       return poem;
+    } on _Cancelled {
+      if (consumed) await quota.refund(uid);
+      return null;
     } catch (e, st) {
       if (consumed) await quota.refund(uid);
+      if (cancelled()) return null;
       debugPrint('Extraction failed: $e\n$st');
       state = ExtractionState(
         error: friendlyError(e),
@@ -115,23 +175,17 @@ class ExtractionController extends Notifier<ExtractionState> {
     }
   }
 
-  static String _stageFor(ExtractionInput input) => switch (input) {
-        ImageInput() => 'جارٍ قراءة الأبيات من الصورة...',
-        FramesInput() => 'جارٍ قراءة الأبيات من اللقطات...',
-        VideoInput() => 'جارٍ الاستماع إلى المقطع واستخراج الأبيات...',
-        LinkInput() => 'جارٍ تحليل المنشور...',
-      };
-
   /// Reads the image and caps its size before sending it, whatever its
   /// source (picker, camera or another app's share sheet).
-  Future<PoemEntity> _fromImage(PoetryAiService ai, File file) async {
-    final img = await downscaleForAi(
-      await file.readAsBytes(),
-      mimeType: PoetryAiService.imageMimeType(file.path),
-      maxSide: AppLimits.maxImageSide,
-    );
-    return ai.fromImage(img.bytes, mimeType: img.mimeType);
-  }
+  Future<({Uint8List bytes, String mimeType})> _prepareImage(File file) async => downscaleForAi(
+        await file.readAsBytes(),
+        mimeType: PoetryAiService.imageMimeType(file.path),
+        maxSide: AppLimits.maxImageSide,
+      );
+}
+
+class _Cancelled implements Exception {
+  const _Cancelled();
 }
 
 final extractionControllerProvider =

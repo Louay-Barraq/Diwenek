@@ -8,9 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../core/constants/app_limits.dart';
+import '../../../../config/theme/theme_context.dart';
 import '../../../../shared/widgets/ui/ui.dart';
 import '../../../paywall/presentation/pro_providers.dart';
 import '../providers/extraction_controller.dart';
+import '../widgets/extraction_progress_view.dart';
 import '../widgets/extraction_runner.dart';
 import '../widgets/video_source.dart';
 
@@ -105,10 +107,11 @@ class _FramePickerPageState extends ConsumerState<FramePickerPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(extractionControllerProvider);
     final isPro = ref.watch(isProProvider).value ?? false;
-    final theme = Theme.of(context);
+    final c = context.colors;
+    final text = context.textStyles;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('لقطات من فيديو')),
+      appBar: AppBar(leading: const NavBackButton(), leadingWidth: NavBackButton.width, title: const Text('لقطات من فيديو')),
       body: Stack(
         children: [
           SafeArea(
@@ -157,7 +160,7 @@ class _FramePickerPageState extends ConsumerState<FramePickerPage> {
                       child: _frames.isEmpty
                           ? Center(
                               child: Text('لم تلتقط أي لقطة بعد',
-                                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                                  style: text.bodySmall?.copyWith(color: c.textSecondary)),
                             )
                           : ListView.separated(
                               scrollDirection: Axis.horizontal,
@@ -207,7 +210,11 @@ class _FramePickerPageState extends ConsumerState<FramePickerPage> {
               ),
             ),
           ),
-          if (state.isLoading) BusyOverlay(message: state.stage ?? 'جارٍ الاستخراج...'),
+          if (state.progress case final progress?)
+            ExtractionProgressView(
+              progress: progress,
+              onCancel: ref.read(extractionControllerProvider.notifier).cancel,
+            ),
         ],
       ),
     );
