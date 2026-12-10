@@ -25,7 +25,7 @@ class NavBackButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(DirectionalIcons.back(context), color: color, size: 28),
+            Icon(DirectionalIcons.back, color: color, size: 28),
             Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 16))),
           ],
         ),

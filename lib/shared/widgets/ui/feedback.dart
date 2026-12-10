@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../config/theme/app_colors_extension.dart';
 import '../../../config/theme/app_tokens.dart';
 import '../../../config/theme/theme_context.dart';
 import '../../../core/errors/app_exception.dart';
@@ -10,8 +11,17 @@ void showAppSnack(BuildContext context, String message, {bool error = false}) {
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
-      content: Text(message),
-      backgroundColor: error ? context.colors.destructive : null,
+      // Errors keep the themed pill (readable in both modes) and add an icon
+      // in the light error tone, which contrasts with ink and with night.
+      content: error
+          ? Row(
+              children: [
+                Icon(Icons.error_outline_rounded, color: AppColors.dark.destructive, size: 22),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(child: Text(message)),
+              ],
+            )
+          : Text(message),
     ));
 }
 

@@ -58,7 +58,7 @@ class CollectionRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(DirectionalIcons.forward(context), color: c.tertiary, size: 22),
+              Icon(DirectionalIcons.forward, color: c.tertiary, size: 22),
             ],
           ),
         ),

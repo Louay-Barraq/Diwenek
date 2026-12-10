@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Chevrons that follow reading direction (in Arabic, "back" points right).
+/// Chevrons for navigation. Material's chevrons set `matchTextDirection`, so
+/// Flutter mirrors them in RTL: "forward" points left in Arabic on its own.
 abstract final class DirectionalIcons {
-  static bool _rtl(BuildContext context) => Directionality.of(context) == TextDirection.rtl;
-
-  static IconData back(BuildContext context) =>
-      _rtl(context) ? Icons.chevron_right_rounded : Icons.chevron_left_rounded;
-
-  static IconData forward(BuildContext context) =>
-      _rtl(context) ? Icons.chevron_left_rounded : Icons.chevron_right_rounded;
+  static const back = Icons.chevron_left_rounded;
+  static const forward = Icons.chevron_right_rounded;
 }

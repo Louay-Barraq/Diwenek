@@ -147,6 +147,7 @@ class _CollectionsView extends ConsumerWidget {
                   for (final collection in list) CollectionRow(collection: collection),
                   GroupedRow(
                     title: '+ مجموعة جديدة',
+                    accent: true,
                     showChevron: false,
                     onTap: () => showCollectionEditor(context, ref),
                   ),

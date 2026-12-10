@@ -161,6 +161,7 @@ class _AddToCollectionSheet extends ConsumerWidget {
                 ),
               GroupedRow(
                 title: '+ مجموعة جديدة',
+                accent: true,
                 showChevron: false,
                 onTap: () async {
                   final created = await showCollectionEditor(context, ref);

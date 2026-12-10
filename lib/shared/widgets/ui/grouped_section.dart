@@ -59,6 +59,7 @@ class GroupedRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.destructive = false,
+    this.accent = false,
     this.showChevron,
     this.badge,
   });
@@ -73,6 +74,9 @@ class GroupedRow extends StatelessWidget {
   final Widget? badge;
   final VoidCallback? onTap;
   final bool destructive;
+
+  /// Tints the title as an action ("+ مجموعة جديدة").
+  final bool accent;
 
   /// Defaults to true when the row is tappable and not destructive.
   final bool? showChevron;
@@ -104,7 +108,10 @@ class GroupedRow extends StatelessWidget {
                           child: Text(
                             title,
                             style: (subtitle == null ? text.bodyLarge : text.titleSmall)
-                                ?.copyWith(color: destructive ? c.destructive : null, fontWeight: subtitle == null ? null : FontWeight.w700),
+                                ?.copyWith(
+                              color: destructive ? c.destructive : (accent ? c.accent : null),
+                              fontWeight: subtitle == null && !accent ? null : FontWeight.w700,
+                            ),
                           ),
                         ),
                         if (badge != null) ...[const SizedBox(width: AppSpacing.sm), badge!],
@@ -121,7 +128,7 @@ class GroupedRow extends StatelessWidget {
               if (trailing != null) ...[const SizedBox(width: AppSpacing.sm), trailing!],
               if (chevron) ...[
                 const SizedBox(width: AppSpacing.xs),
-                Icon(DirectionalIcons.forward(context), color: c.tertiary, size: 22),
+                Icon(DirectionalIcons.forward, color: c.tertiary, size: 22),
               ],
             ],
           ),

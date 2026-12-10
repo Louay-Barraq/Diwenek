@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../../config/theme/app_tokens.dart';
@@ -8,7 +10,7 @@ import '../../../domain/card_style.dart';
 import 'design_controls.dart';
 
 /// Typeface, size and weight.
-class FontPanel extends StatelessWidget {
+class FontPanel extends StatefulWidget {
   const FontPanel({super.key, required this.style, required this.isPro, required this.onChanged, required this.onLocked});
 
   final CardStyle style;
@@ -19,7 +21,33 @@ class FontPanel extends StatelessWidget {
   final VoidCallback onLocked;
 
   @override
+  State<FontPanel> createState() => _FontPanelState();
+}
+
+class _FontPanelState extends State<FontPanel> {
+  static const _tileWidth = 76.0;
+  static const _gap = AppSpacing.sm;
+
+  // Start with the card's font in view (it may be far down the list).
+  late final _scroll = ScrollController(initialScrollOffset: _offsetFor(widget.style.fontId));
+
+  /// Puts the selected tile second, so the one before it still shows.
+  static double _offsetFor(String fontId) {
+    final index = CardFont.all.indexWhere((f) => f.id == fontId);
+    return math.max(0, index - 1) * (_tileWidth + _gap);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final style = widget.style;
+    final isPro = widget.isPro;
+    final onChanged = widget.onChanged;
     final c = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -27,9 +55,10 @@ class FontPanel extends StatelessWidget {
         SizedBox(
           height: 84,
           child: ListView.separated(
+            controller: _scroll,
             scrollDirection: Axis.horizontal,
             itemCount: CardFont.all.length,
-            separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+            separatorBuilder: (_, _) => const SizedBox(width: _gap),
             itemBuilder: (context, i) {
               final font = CardFont.all[i];
               final selected = font.id == style.fontId;
@@ -40,10 +69,10 @@ class FontPanel extends StatelessWidget {
                 label: 'خط ${font.id}${locked ? '، متاح في برو' : ''}',
                 excludeSemantics: true,
                 child: GestureDetector(
-                  onTap: locked ? onLocked : () => onChanged(style.copyWith(fontId: font.id)),
+                  onTap: locked ? widget.onLocked : () => onChanged(style.copyWith(fontId: font.id)),
                   child: AnimatedContainer(
                     duration: AppMotion.fast,
-                    width: 76,
+                    width: _tileWidth,
                     decoration: BoxDecoration(
                       color: c.surface,
                       borderRadius: BorderRadius.circular(AppRadii.control),

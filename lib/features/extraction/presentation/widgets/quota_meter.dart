@@ -25,7 +25,7 @@ class QuotaMeter extends ConsumerWidget {
     final c = context.colors;
     final text = context.textStyles;
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xs),
       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(AppRadii.group)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -45,7 +45,11 @@ class QuotaMeter extends ConsumerWidget {
             alignment: AlignmentDirectional.centerStart,
             child: TextButton(
               onPressed: () => context.push(Routes.paywall),
-              style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: c.goldText),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, AppSpacing.touchTarget),
+                foregroundColor: c.goldText,
+              ),
               child: Text(
                 remaining > 0 ? 'استخراج غير محدود مع ديوانك برو ✦' : 'انتهت محاولات اليوم. جرّب ديوانك برو ✦',
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),

@@ -246,7 +246,7 @@ class _ProBanner extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(DirectionalIcons.forward(context), color: BrandColors.gold),
+              Icon(DirectionalIcons.forward, color: BrandColors.gold),
             ],
           ),
         ),
