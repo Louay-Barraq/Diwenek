@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:screenshot/screenshot.dart';
 
 import '../../../../config/routes/app_router.dart';
+import '../../../../config/theme/app_tokens.dart';
+import '../../../../config/theme/theme_context.dart';
 import '../../../../shared/utils/card_export.dart';
-import '../../../../shared/widgets/common.dart';
+import '../../../../shared/widgets/ui/ui.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../editor/presentation/widgets/poem_card_preview.dart';
 import '../../../paywall/presentation/pro_providers.dart';
@@ -15,8 +17,9 @@ import '../providers/library_providers.dart';
 import '../widgets/collection_dialogs.dart';
 
 class CardDetailPage extends ConsumerStatefulWidget {
-  const CardDetailPage({super.key, required this.cardId});
+  const CardDetailPage({super.key, required this.cardId, this.justSaved = false});
   final String cardId;
+  final bool justSaved;
 
   @override
   ConsumerState<CardDetailPage> createState() => _CardDetailPageState();
@@ -36,7 +39,7 @@ class _CardDetailPageState extends ConsumerState<CardDetailPage> {
         await CardExport.share(bytes, origin: origin);
       } else {
         await CardExport.saveToGallery(bytes);
-        if (mounted) showAppSnack(context, 'حُفظت البطاقة في المعرض ✨');
+        if (mounted) showAppSnack(context, 'حُفظت الصورة في المعرض');
       }
     } catch (e) {
       if (mounted) showErrorSnack(context, e);
@@ -61,7 +64,7 @@ class _CardDetailPageState extends ConsumerState<CardDetailPage> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
+            style: FilledButton.styleFrom(backgroundColor: c.colors.destructive),
             onPressed: () => Navigator.pop(c, true),
             child: const Text('حذف'),
           ),
@@ -80,13 +83,28 @@ class _CardDetailPageState extends ConsumerState<CardDetailPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.justSaved) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showAppSnack(context, 'أُضيفت إلى ديوانك ✓');
+      });
+    }
+  }
+
+  Rect? _originOf(BuildContext context) {
+    final box = context.findRenderObject() as RenderBox?;
+    return box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final card = ref.watch(cardByIdProvider(widget.cardId));
     final isPro = ref.watch(isProProvider).value ?? false;
 
     if (card == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(leading: const NavBackButton(), leadingWidth: NavBackButton.width),
         body: ref.watch(userCardsProvider).isLoading
             ? const Center(child: CircularProgressIndicator())
             : const EmptyState(
@@ -97,16 +115,21 @@ class _CardDetailPageState extends ConsumerState<CardDetailPage> {
       );
     }
 
+    final collections = (ref.watch(userCollectionsProvider).value ?? const [])
+        .where((c) => c.cardIds.contains(card.id))
+        .map((c) => c.name)
+        .toList();
+    final poet = card.poetName?.trim();
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(card.poetName?.trim().isNotEmpty ?? false ? card.poetName! : 'بطاقة'),
+        leading: const NavBackButton(),
+        leadingWidth: NavBackButton.width,
+        title: Text(poet == null || poet.isEmpty ? 'بطاقة' : poet),
         actions: [
-          IconButton(
-            tooltip: 'تعديل التصميم',
-            icon: const Icon(Icons.brush_outlined),
-            onPressed: () => context.push(Routes.design, extra: DesignArgs(existingCardId: card.id)),
-          ),
           PopupMenuButton<String>(
+            tooltip: 'المزيد',
+            icon: const Icon(Icons.more_horiz_rounded),
             onSelected: (v) {
               switch (v) {
                 case 'copy':
@@ -116,9 +139,18 @@ class _CardDetailPageState extends ConsumerState<CardDetailPage> {
                   _delete(card);
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'copy', child: Text('نسخ النص')),
-              PopupMenuItem(value: 'delete', child: Text('حذف البطاقة')),
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'copy',
+                child: ListTile(leading: Icon(Icons.copy_rounded), title: Text('نسخ النص')),
+              ),
+              PopupMenuItem(
+                value: 'delete',
+                child: ListTile(
+                  leading: Icon(Icons.delete_outline_rounded, color: context.colors.destructive),
+                  title: Text('حذف البطاقة', style: TextStyle(color: context.colors.destructive)),
+                ),
+              ),
             ],
           ),
         ],
@@ -126,66 +158,141 @@ class _CardDetailPageState extends ConsumerState<CardDetailPage> {
       body: Stack(
         children: [
           ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.sm, AppSpacing.screen, AppSpacing.xxxl),
             children: [
               Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
-                  child: Screenshot(
-                    controller: _screenshot,
-                    child: KeyedSubtree(
-                      key: _cardKey,
-                      child: PoemCardPreview.fromCard(card, showWatermark: !isPro, rounded: false),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadii.card),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, 10)),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadii.card),
+                      child: Screenshot(
+                        controller: _screenshot,
+                        child: KeyedSubtree(
+                          key: _cardKey,
+                          child: PoemCardPreview.fromCard(card, showWatermark: !isPro, rounded: false),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.xxl),
               Row(
                 children: [
                   Expanded(
                     child: Builder(
-                      builder: (b) => FilledButton.icon(
-                        onPressed: _busy
-                            ? null
-                            : () {
-                                final box = b.findRenderObject() as RenderBox?;
-                                final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
-                                _export(card, share: true, origin: origin);
-                              },
-                        icon: const Icon(Icons.ios_share),
-                        label: const Text('مشاركة'),
+                      builder: (b) => _ActionTile(
+                        icon: Icons.ios_share_rounded,
+                        label: 'مشاركة',
+                        prominent: true,
+                        onTap: _busy ? null : () => _export(card, share: true, origin: _originOf(b)),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _busy ? null : () => _export(card, share: false),
-                      icon: const Icon(Icons.download_outlined),
-                      label: const Text('حفظ في المعرض'),
+                    child: _ActionTile(
+                      icon: Icons.download_rounded,
+                      label: 'حفظ صورة',
+                      onTap: _busy ? null : () => _export(card, share: false),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _ActionTile(
+                      icon: Icons.brush_outlined,
+                      label: 'تعديل',
+                      onTap: () => context.push(Routes.design, extra: DesignArgs(existingCardId: card.id)),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _ActionTile(
+                      icon: Icons.drive_file_move_outline,
+                      label: 'نقل',
+                      onTap: () => showAddToCollectionSheet(context, ref, card.id),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => showAddToCollectionSheet(context, ref, card.id),
-                icon: const Icon(Icons.collections_bookmark_outlined),
-                label: const Text('أضف إلى مجموعة'),
+              const SizedBox(height: AppSpacing.section),
+              GroupedSection(
+                children: [
+                  GroupedRow(
+                    icon: Icons.collections_bookmark_outlined,
+                    title: 'المجموعات',
+                    value: collections.isEmpty ? 'لا شيء' : collections.join('، '),
+                    onTap: () => showAddToCollectionSheet(context, ref, card.id),
+                  ),
+                  GroupedRow(
+                    icon: Icons.calendar_today_outlined,
+                    title: 'أُضيفت',
+                    value: _formatDate(card.createdAt),
+                    showChevron: false,
+                  ),
+                ],
               ),
               if (!isPro) ...[
-                const SizedBox(height: 16),
-                TextButton.icon(
+                const SizedBox(height: AppSpacing.md),
+                TextButton(
                   onPressed: () => context.push(Routes.paywall),
-                  icon: const Icon(Icons.auto_awesome, size: 18),
-                  label: const Text('أزل العلامة المائية مع برو'),
+                  style: TextButton.styleFrom(foregroundColor: context.colors.goldText),
+                  child: const Text('أزل العلامة المائية مع ديوانك برو ✦'),
                 ),
               ],
             ],
           ),
           if (_busy) const LinearProgressIndicator(),
         ],
+      ),
+    );
+  }
+
+  static const _months = [
+    'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+    'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+  ];
+
+  static String _formatDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+}
+
+/// A square action button: icon over label.
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({required this.icon, required this.label, required this.onTap, this.prominent = false});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool prominent;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final fg = prominent ? c.onAccent : c.onAccentSoft;
+    return Material(
+      color: prominent ? c.accent : c.surface,
+      borderRadius: BorderRadius.circular(AppRadii.card),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        onTap: onTap,
+        child: SizedBox(
+          height: 76,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: fg, size: 24),
+              const SizedBox(height: 6),
+              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg)),
+            ],
+          ),
+        ),
       ),
     );
   }

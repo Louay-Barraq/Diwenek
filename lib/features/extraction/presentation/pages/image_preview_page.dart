@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/app_limits.dart';
-import '../../../../shared/widgets/common.dart';
+import '../../../../config/theme/theme_context.dart';
+import '../../../../shared/widgets/ui/ui.dart';
 import '../../../paywall/presentation/pro_providers.dart';
 import '../providers/extraction_controller.dart';
+import '../widgets/extraction_progress_view.dart';
 import '../widgets/extraction_runner.dart';
 
 class ImagePreviewPage extends ConsumerStatefulWidget {
@@ -45,10 +47,10 @@ class _ImagePreviewPageState extends ConsumerState<ImagePreviewPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(extractionControllerProvider);
     final isPro = ref.watch(isProProvider).value ?? false;
-    final theme = Theme.of(context);
+    final c = context.colors;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('استخراج من صورة')),
+      appBar: AppBar(leading: const NavBackButton(), leadingWidth: NavBackButton.width, title: const Text('استخراج من صورة')),
       body: Stack(
         children: [
           SafeArea(
@@ -67,7 +69,7 @@ class _ImagePreviewPageState extends ConsumerState<ImagePreviewPage> {
                         : ClipRRect(
                             borderRadius: BorderRadius.circular(18),
                             child: Container(
-                              color: theme.colorScheme.surfaceContainerHigh,
+                              color: c.surface,
                               child: Image.file(_file!, fit: BoxFit.contain),
                             ),
                           ),
@@ -106,7 +108,11 @@ class _ImagePreviewPageState extends ConsumerState<ImagePreviewPage> {
               ),
             ),
           ),
-          if (state.isLoading) BusyOverlay(message: state.stage ?? 'جارٍ الاستخراج...'),
+          if (state.progress case final progress?)
+            ExtractionProgressView(
+              progress: progress,
+              onCancel: ref.read(extractionControllerProvider.notifier).cancel,
+            ),
         ],
       ),
     );

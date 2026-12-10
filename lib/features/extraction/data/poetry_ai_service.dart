@@ -45,8 +45,13 @@ class PoetryAiService {
       ),
       'title': Schema.string(description: 'عنوان القصيدة إن وجد', nullable: true),
       'poet': Schema.string(description: 'اسم الشاعر إن وجد', nullable: true),
+      'uncertain': Schema.array(
+        items: Schema.string(),
+        description: 'كلمات غير واضحة في المصدر لم تتأكد من قراءتها، كما كتبتها في الأبيات',
+        nullable: true,
+      ),
     },
-    optionalProperties: ['title', 'poet'],
+    optionalProperties: ['title', 'poet', 'uncertain'],
   );
 
   GenerativeModel _model(FirebaseAI ai, String name) => ai.generativeModel(

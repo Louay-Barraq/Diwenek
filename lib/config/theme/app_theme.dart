@@ -3,197 +3,193 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_fonts.dart';
+import 'app_colors_extension.dart';
+import 'app_tokens.dart';
 
+/// Material theme built from the brand tokens. Screens style themselves
+/// through [AppColors] and the text theme, never with raw hex values.
 abstract final class AppTheme {
-  static ThemeData get light => _build(
-        brightness: Brightness.light,
-        primary: BrandColors.ink,
-        onPrimary: BrandColors.paper,
-        background: BrandColors.paper,
-        surface: Colors.white,
-        surfaceAlt: const Color(0xFFEFE8D8),
-        text: BrandColors.text,
-        muted: BrandColors.muted,
-        outline: const Color(0xFFE3DAC6),
-      );
+  static ThemeData get light => _build(Brightness.light, AppColors.light);
+  static ThemeData get dark => _build(Brightness.dark, AppColors.dark);
 
-  static ThemeData get dark => _build(
-        brightness: Brightness.dark,
-        primary: BrandColors.lapis,
-        onPrimary: BrandColors.night,
-        background: BrandColors.night,
-        surface: BrandColors.nightSurface,
-        surfaceAlt: const Color(0xFF1E2548),
-        text: BrandColors.nightText,
-        muted: BrandColors.nightMuted,
-        outline: const Color(0xFF2A3260),
-      );
+  /// Type scale: Amiri for titles and verse, Cairo for everything else.
+  /// Large titles use the accent colour in light mode (ink on paper).
+  static TextTheme _textTheme(Brightness brightness, AppColors c) {
+    final title = brightness == Brightness.light ? BrandColors.ink : c.textPrimary;
+    TextStyle amiri(double size, {double height = 1.3, Color? color}) => TextStyle(
+        fontFamily: AppFonts.display, fontSize: size, fontWeight: FontWeight.w700, height: height, color: color ?? title);
+    TextStyle cairo(double size, {FontWeight weight = FontWeight.w400, double height = 1.45, Color? color}) =>
+        TextStyle(fontFamily: AppFonts.ui, fontSize: size, fontWeight: weight, height: height, color: color ?? c.textPrimary);
+    return TextTheme(
+      displaySmall: amiri(34),
+      headlineMedium: amiri(30, height: 1.25),
+      headlineSmall: amiri(26, height: 1.25),
+      titleLarge: amiri(21, color: c.textPrimary),
+      titleMedium: cairo(17, weight: FontWeight.w700, height: 1.35),
+      titleSmall: cairo(16, weight: FontWeight.w600, height: 1.35),
+      bodyLarge: cairo(16),
+      bodyMedium: cairo(15),
+      bodySmall: cairo(13, color: c.textSecondary),
+      labelLarge: cairo(16, weight: FontWeight.w700),
+      labelMedium: cairo(13, weight: FontWeight.w600),
+      labelSmall: cairo(11, weight: FontWeight.w600),
+    );
+  }
 
-  static ThemeData _build({
-    required Brightness brightness,
-    required Color primary,
-    required Color onPrimary,
-    required Color background,
-    required Color surface,
-    required Color surfaceAlt,
-    required Color text,
-    required Color muted,
-    required Color outline,
-  }) {
+  static ThemeData _build(Brightness brightness, AppColors c) {
+    final light = brightness == Brightness.light;
     final scheme = ColorScheme(
       brightness: brightness,
-      primary: primary,
-      onPrimary: onPrimary,
-      primaryContainer: brightness == Brightness.light ? const Color(0xFFDDE2F5) : const Color(0xFF26306A),
-      onPrimaryContainer: brightness == Brightness.light ? BrandColors.ink : BrandColors.nightText,
+      primary: c.accent,
+      onPrimary: c.onAccent,
+      primaryContainer: c.accentSoft,
+      onPrimaryContainer: c.onAccentSoft,
       secondary: BrandColors.gold,
       onSecondary: BrandColors.ink,
-      tertiary: brightness == Brightness.light ? BrandColors.goldText : BrandColors.gold,
+      tertiary: c.goldText,
       onTertiary: BrandColors.ink,
-      error: brightness == Brightness.light ? BrandColors.error : const Color(0xFFFFB4AB),
-      onError: Colors.white,
-      surface: surface,
-      onSurface: text,
-      onSurfaceVariant: muted,
-      surfaceContainerLowest: background,
-      surfaceContainerLow: background,
-      surfaceContainer: surface,
-      surfaceContainerHigh: surfaceAlt,
-      surfaceContainerHighest: surfaceAlt,
-      outline: outline,
-      outlineVariant: outline,
+      error: c.destructive,
+      onError: light ? Colors.white : BrandColors.night,
+      surface: c.surface,
+      onSurface: c.textPrimary,
+      onSurfaceVariant: c.textSecondary,
+      surfaceContainerLowest: c.background,
+      surfaceContainerLow: c.background,
+      surfaceContainer: c.surface,
+      surfaceContainerHigh: c.fill,
+      surfaceContainerHighest: c.fill,
+      outline: c.border,
+      outlineVariant: c.separator,
     );
 
-    final base = ThemeData(brightness: brightness, useMaterial3: true, fontFamily: AppFonts.ui);
-    final textTheme = base.textTheme
-        .copyWith(
-          displaySmall: const TextStyle(fontFamily: AppFonts.display, fontSize: 34, fontWeight: FontWeight.w700),
-          headlineMedium: const TextStyle(fontFamily: AppFonts.display, fontSize: 28, fontWeight: FontWeight.w700),
-          headlineSmall: const TextStyle(fontFamily: AppFonts.display, fontSize: 24, fontWeight: FontWeight.w700),
-          titleLarge: const TextStyle(fontFamily: AppFonts.display, fontSize: 22, fontWeight: FontWeight.w700),
-          titleMedium: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          titleSmall: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          bodyLarge: const TextStyle(fontSize: 16, height: 1.5),
-          bodyMedium: const TextStyle(fontSize: 14, height: 1.5),
-          bodySmall: const TextStyle(fontSize: 12, height: 1.4),
-          labelLarge: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-        )
-        .apply(bodyColor: text, displayColor: text);
+    final textTheme = _textTheme(brightness, c);
+    final control = BorderRadius.circular(AppRadii.control);
+    final button = BorderRadius.circular(AppRadii.card);
+    const buttonText = TextStyle(fontFamily: AppFonts.ui, fontWeight: FontWeight.w700, fontSize: 17);
 
-    final radius = BorderRadius.circular(14);
-
-    return base.copyWith(
+    return ThemeData(
+      brightness: brightness,
+      useMaterial3: true,
+      fontFamily: AppFonts.ui,
       colorScheme: scheme,
-      scaffoldBackgroundColor: background,
+      extensions: [c],
+      scaffoldBackgroundColor: c.background,
+      canvasColor: c.background,
       textTheme: textTheme,
-      dividerColor: outline,
+      dividerColor: c.separator,
+      dividerTheme: DividerThemeData(color: c.separator, thickness: 1, space: 1),
+      splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
-        backgroundColor: background,
-        foregroundColor: brightness == Brightness.light ? BrandColors.ink : text,
+        backgroundColor: c.background,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: c.accent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        titleTextStyle: TextStyle(
-          fontFamily: AppFonts.display,
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          color: brightness == Brightness.light ? BrandColors.ink : text,
-        ),
+        titleTextStyle: textTheme.titleMedium?.copyWith(color: c.textPrimary),
       ),
       cardTheme: CardThemeData(
-        color: surface,
+        color: c.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: outline)),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primary,
-          foregroundColor: onPrimary,
-          disabledBackgroundColor: outline,
-          elevation: 0,
-          minimumSize: const Size.fromHeight(52),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: radius),
-          textStyle: const TextStyle(fontFamily: AppFonts.ui, fontWeight: FontWeight.w700, fontSize: 16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.group)),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: primary,
-          foregroundColor: onPrimary,
+          backgroundColor: c.accent,
+          foregroundColor: c.onAccent,
+          disabledBackgroundColor: c.fill,
+          disabledForegroundColor: c.textSecondary,
           minimumSize: const Size.fromHeight(52),
-          shape: RoundedRectangleBorder(borderRadius: radius),
-          textStyle: const TextStyle(fontFamily: AppFonts.ui, fontWeight: FontWeight.w700, fontSize: 16),
+          shape: RoundedRectangleBorder(borderRadius: button),
+          textStyle: buttonText,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: c.accent,
+          foregroundColor: c.onAccent,
+          elevation: 0,
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(borderRadius: button),
+          textStyle: buttonText,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: primary,
+          foregroundColor: c.accent,
+          backgroundColor: c.surface,
           minimumSize: const Size.fromHeight(52),
-          side: BorderSide(color: outline, width: 1.5),
-          shape: RoundedRectangleBorder(borderRadius: radius),
-          textStyle: const TextStyle(fontFamily: AppFonts.ui, fontWeight: FontWeight.w700, fontSize: 16),
+          side: BorderSide(color: c.border),
+          shape: RoundedRectangleBorder(borderRadius: button),
+          textStyle: buttonText.copyWith(fontSize: 16),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: brightness == Brightness.light ? BrandColors.ink : primary,
-          textStyle: const TextStyle(fontFamily: AppFonts.ui, fontWeight: FontWeight.w600, fontSize: 15),
+          foregroundColor: c.accent,
+          minimumSize: const Size(AppSpacing.touchTarget, AppSpacing.touchTarget),
+          textStyle: const TextStyle(fontFamily: AppFonts.ui, fontWeight: FontWeight.w600, fontSize: 16),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: c.accent,
+          minimumSize: const Size(AppSpacing.touchTarget, AppSpacing.touchTarget),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: outline)),
-        enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: outline)),
-        focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: primary, width: 2)),
-        hintStyle: TextStyle(color: muted, fontSize: 14),
-        labelStyle: TextStyle(color: muted),
+        fillColor: c.surface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(borderRadius: control, borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: control, borderSide: BorderSide.none),
+        focusedBorder: OutlineInputBorder(borderRadius: control, borderSide: BorderSide(color: c.accent, width: 1.5)),
+        hintStyle: TextStyle(color: c.textSecondary, fontSize: 15),
+        labelStyle: TextStyle(color: c.textSecondary),
       ),
-      chipTheme: base.chipTheme.copyWith(
-        backgroundColor: surface,
-        selectedColor: scheme.primaryContainer,
-        side: BorderSide(color: outline),
-        labelStyle: TextStyle(fontFamily: AppFonts.ui, color: text),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
+      textSelectionTheme: TextSelectionThemeData(cursorColor: c.accent, selectionHandleColor: c.accent),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: brightness == Brightness.light ? BrandColors.ink : surfaceAlt,
-        contentTextStyle: TextStyle(fontFamily: AppFonts.ui, color: brightness == Brightness.light ? BrandColors.paper : text),
-        shape: RoundedRectangleBorder(borderRadius: radius),
+        backgroundColor: light ? BrandColors.ink : c.fill,
+        contentTextStyle: TextStyle(fontFamily: AppFonts.ui, fontSize: 15, fontWeight: FontWeight.w600, color: light ? BrandColors.paper : c.textPrimary),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.card)),
+        elevation: 0,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: surface,
+        backgroundColor: c.background,
+        surfaceTintColor: Colors.transparent,
+        modalBarrierColor: BrandColors.night.withValues(alpha: 0.42),
         showDragHandle: true,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        dragHandleColor: c.tertiary,
+        dragHandleSize: const Size(40, 5),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.sheet))),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        titleTextStyle: TextStyle(fontFamily: AppFonts.display, fontSize: 22, fontWeight: FontWeight.w700, color: text),
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.hero)),
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: c.textSecondary),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: surface,
-        indicatorColor: scheme.primaryContainer,
-        elevation: 0,
-        height: 68,
-        labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
-              fontFamily: AppFonts.ui,
-              fontSize: 12,
-              fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-              color: s.contains(WidgetState.selected) ? (brightness == Brightness.light ? BrandColors.ink : primary) : muted,
-            )),
-        iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
-              color: s.contains(WidgetState.selected) ? (brightness == Brightness.light ? BrandColors.ink : primary) : muted,
-            )),
+      popupMenuTheme: PopupMenuThemeData(
+        color: c.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.control)),
+        textStyle: textTheme.bodyLarge,
       ),
-      sliderTheme: base.sliderTheme.copyWith(activeTrackColor: primary, thumbColor: primary),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: c.accent, linearTrackColor: c.separator),
+      sliderTheme: SliderThemeData(activeTrackColor: c.accent, inactiveTrackColor: c.track, thumbColor: c.accent),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? onPrimary : null),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primary : null),
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.onAccent : null),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.accent : null),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: c.surface,
+        selectedColor: c.accentSoft,
+        side: BorderSide.none,
+        labelStyle: TextStyle(fontFamily: AppFonts.ui, color: c.textPrimary),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.control)),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
         TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),

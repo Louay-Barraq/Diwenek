@@ -7,9 +7,10 @@ import 'package:video_player/video_player.dart';
 
 import '../../../../config/routes/app_router.dart';
 import '../../../../core/constants/app_limits.dart';
-import '../../../../shared/widgets/common.dart';
+import '../../../../shared/widgets/ui/ui.dart';
 import '../../../paywall/presentation/pro_providers.dart';
 import '../providers/extraction_controller.dart';
+import '../widgets/extraction_progress_view.dart';
 import '../widgets/extraction_runner.dart';
 import '../widgets/video_source.dart';
 
@@ -84,7 +85,7 @@ class _VideoPreviewPageState extends ConsumerState<VideoPreviewPage> {
     final ready = _controller != null && _problem == null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('استخراج من فيديو')),
+      appBar: AppBar(leading: const NavBackButton(), leadingWidth: NavBackButton.width, title: const Text('استخراج من فيديو')),
       body: Stack(
         children: [
           SafeArea(
@@ -151,7 +152,11 @@ class _VideoPreviewPageState extends ConsumerState<VideoPreviewPage> {
               ),
             ),
           ),
-          if (state.isLoading) BusyOverlay(message: state.stage ?? 'جارٍ الاستخراج...'),
+          if (state.progress case final progress?)
+            ExtractionProgressView(
+              progress: progress,
+              onCancel: ref.read(extractionControllerProvider.notifier).cancel,
+            ),
         ],
       ),
     );

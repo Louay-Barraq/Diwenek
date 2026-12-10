@@ -4,7 +4,8 @@ abstract final class AppLimits {
   static const freeDailyExtractions = 3;
 
   /// Maximum video length accepted for extraction.
-  static const maxVideoDuration = Duration(seconds: 90);
+  static const maxVideoSeconds = 90;
+  static const maxVideoDuration = Duration(seconds: maxVideoSeconds);
 
   /// Videos up to this size are sent inline; larger ones go through
   /// Cloud Storage.

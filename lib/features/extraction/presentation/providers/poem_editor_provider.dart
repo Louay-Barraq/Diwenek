@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/poem_entity.dart';
+import '../../domain/uncertain_words.dart';
 
 @immutable
 class PoemEditorState {
@@ -9,15 +10,22 @@ class PoemEditorState {
   final String? title;
   final String? poet;
 
-  const PoemEditorState({required this.verses, this.title, this.poet});
+  /// AI-flagged words the user has not yet confirmed.
+  final Set<String> uncertainWords;
 
-  PoemEditorState copyWith({List<Verse>? verses, String? title, String? poet}) {
+  const PoemEditorState({required this.verses, this.title, this.poet, this.uncertainWords = const {}});
+
+  PoemEditorState copyWith({List<Verse>? verses, String? title, String? poet, Set<String>? uncertainWords}) {
     return PoemEditorState(
       verses: verses ?? this.verses,
       title: title ?? this.title,
       poet: poet ?? this.poet,
+      uncertainWords: uncertainWords ?? this.uncertainWords,
     );
   }
+
+  /// Flagged words still present in the verses.
+  int get flaggedCount => {for (final v in verses) ...flaggedWordsIn(v, uncertainWords)}.length;
 
   PoemEntity toPoem() => PoemEntity(
         verses: verses.where((v) => !v.isEmpty).toList(),
@@ -35,8 +43,13 @@ class PoemEditorNotifier extends Notifier<PoemEditorState> {
       verses: poem.verses.isEmpty ? const [Verse(sadr: '', ajuz: '')] : List.of(poem.verses),
       title: poem.title,
       poet: poem.poet,
+      uncertainWords: poem.uncertainWords,
     );
   }
+
+  /// The user checked [word] and it is correct.
+  void confirmWord(String word) =>
+      state = state.copyWith(uncertainWords: {...state.uncertainWords}..remove(word));
 
   void updateVerse(int index, String sadr, String ajuz) {
     if (index < 0 || index >= state.verses.length) return;

@@ -35,11 +35,15 @@ class PoemEntity {
   final String? poet;
   final PoemSource source;
 
+  /// Words the AI could not read with confidence, flagged for review.
+  final Set<String> uncertainWords;
+
   const PoemEntity({
     required this.verses,
     this.title,
     this.poet,
     this.source = PoemSource.manual,
+    this.uncertainWords = const {},
   });
 
   factory PoemEntity.fromJson(Map<String, dynamic> json,
@@ -58,6 +62,11 @@ class PoemEntity {
       title: clean(json['title']),
       poet: clean(json['poet']),
       source: source,
+      uncertainWords: ((json['uncertain'] as List?) ?? const [])
+          .whereType<String>()
+          .map((w) => w.trim())
+          .where((w) => w.isNotEmpty)
+          .toSet(),
     );
   }
 
@@ -69,8 +78,9 @@ class PoemEntity {
       listEquals(other.verses, verses) &&
       other.title == title &&
       other.poet == poet &&
-      other.source == source;
+      other.source == source &&
+      setEquals(other.uncertainWords, uncertainWords);
 
   @override
-  int get hashCode => Object.hash(Object.hashAll(verses), title, poet, source);
+  int get hashCode => Object.hash(Object.hashAll(verses), title, poet, source, Object.hashAllUnordered(uncertainWords));
 }
