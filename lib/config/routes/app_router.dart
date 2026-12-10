@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/pages/auth_page.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
-import '../../features/editor/presentation/pages/card_customization_page.dart';
+import '../../features/editor/presentation/pages/card_designer_page.dart';
 import '../../features/extraction/domain/entities/poem_entity.dart';
 import '../../features/extraction/presentation/pages/frame_picker_page.dart';
 import '../../features/extraction/presentation/pages/image_preview_page.dart';
@@ -144,7 +144,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirect: (_, state) => state.extra is DesignArgs ? null : Routes.home,
         pageBuilder: (_, state) {
           final args = state.extra! as DesignArgs;
-          return _fade(state, CardCustomizationPage(initialPoem: args.poem, existingCardId: args.existingCardId));
+          return _fade(state, CardDesignerPage(input: (poem: args.poem, existingCardId: args.existingCardId)));
         },
       ),
       GoRoute(

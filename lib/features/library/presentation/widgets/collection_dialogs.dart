@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../config/theme/app_tokens.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../shared/widgets/ui/ui.dart';
@@ -100,8 +101,9 @@ Future<CollectionEntity?> showCollectionEditor(
 Future<void> showAddToCollectionSheet(BuildContext context, WidgetRef ref, String cardId) {
   return showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
+    useRootNavigator: true,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (c) => _AddToCollectionSheet(cardId: cardId),
   );
 }
@@ -115,52 +117,59 @@ class _AddToCollectionSheet extends ConsumerWidget {
     final collections = ref.watch(userCollectionsProvider).value ?? const [];
     final uid = ref.watch(currentUidProvider);
     final repo = ref.read(libraryRepositoryProvider);
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('أضف إلى مجموعة', style: context.textStyles.titleMedium),
-            const SizedBox(height: 8),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final col in collections)
-                    CheckboxListTile(
-                      value: col.cardIds.contains(cardId),
-                      title: Text(col.name),
-                      secondary: CircleAvatar(radius: 8, backgroundColor: CollectionColors.accent(col.colorValue)),
-                      onChanged: uid == null
-                          ? null
-                          : (v) async {
-                              try {
-                                if (v == true) {
-                                  await repo.addCardToCollection(uid, col.id, cardId);
-                                } else {
-                                  await repo.removeCardFromCollection(uid, col.id, cardId);
-                                }
-                              } catch (e) {
-                                if (context.mounted) showErrorSnack(context, e);
-                              }
-                            },
-                    ),
-                  ListTile(
-                    leading: const Icon(Icons.add),
-                    title: const Text('مجموعة جديدة'),
-                    onTap: () async {
-                      final created = await showCollectionEditor(context, ref);
-                      if (created != null && uid != null) {
-                        await repo.addCardToCollection(uid, created.id, cardId);
-                      }
-                    },
+    final c = context.colors;
+
+    Future<void> toggle(String collectionId, bool add) async {
+      if (uid == null) return;
+      try {
+        if (add) {
+          await repo.addCardToCollection(uid, collectionId, cardId);
+        } else {
+          await repo.removeCardFromCollection(uid, collectionId, cardId);
+        }
+      } catch (e) {
+        if (context.mounted) showErrorSnack(context, e);
+      }
+    }
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(AppSpacing.screen, 0, AppSpacing.screen, AppSpacing.xxl),
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('المجموعات', style: context.textStyles.headlineSmall)),
+              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('تم')),
+            ],
+          ),
+          Text('اختر المجموعات التي تضم هذه البطاقة.', style: context.textStyles.bodyMedium?.copyWith(color: c.textSecondary)),
+          const SizedBox(height: AppSpacing.lg),
+          GroupedSection(
+            children: [
+              for (final col in collections)
+                GroupedRow(
+                  title: col.name,
+                  trailing: Icon(
+                    col.cardIds.contains(cardId) ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                    color: col.cardIds.contains(cardId) ? c.accent : c.tertiary,
                   ),
-                ],
+                  icon: Icons.folder_outlined,
+                  showChevron: false,
+                  onTap: () => toggle(col.id, !col.cardIds.contains(cardId)),
+                ),
+              GroupedRow(
+                title: '+ مجموعة جديدة',
+                showChevron: false,
+                onTap: () async {
+                  final created = await showCollectionEditor(context, ref);
+                  if (created != null) await toggle(created.id, true);
+                },
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
   }
