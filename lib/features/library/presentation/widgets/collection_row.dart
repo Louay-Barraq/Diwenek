@@ -6,6 +6,7 @@ import '../../../../config/theme/app_tokens.dart';
 import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_fonts.dart';
+import '../../../../core/utils/arabic_plural.dart';
 import '../../../../shared/widgets/ui/ui.dart';
 import '../../domain/entities/collection_entity.dart';
 
@@ -13,14 +14,6 @@ import '../../domain/entities/collection_entity.dart';
 class CollectionRow extends StatelessWidget {
   const CollectionRow({super.key, required this.collection});
   final CollectionEntity collection;
-
-  static String countLabel(int n) => switch (n) {
-        0 => 'فارغة',
-        1 => 'بطاقة واحدة',
-        2 => 'بطاقتان',
-        <= 10 => '$n بطاقات',
-        _ => '$n بطاقة',
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +54,7 @@ class CollectionRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: context.textStyles.titleLarge?.copyWith(fontSize: 19, color: context.isDark ? c.textPrimary : BrandColors.ink),
                     ),
-                    Text(countLabel(collection.cardIds.length), style: context.textStyles.bodySmall),
+                    Text(cardCountLabel(collection.cardIds.length, zero: 'فارغة'), style: context.textStyles.bodySmall),
                   ],
                 ),
               ),

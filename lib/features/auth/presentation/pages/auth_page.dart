@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../config/routes/app_router.dart';
-import '../../../../core/constants/app_colors.dart';
+import '../../../../config/theme/app_tokens.dart';
+import '../../../../config/theme/theme_context.dart';
 import '../../../../core/constants/legal.dart';
 import '../../../../shared/widgets/ui/ui.dart';
 import '../providers/auth_providers.dart';
@@ -84,14 +85,19 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = context.colors;
+    final text = context.textStyles;
     final user = ref.watch(authStateProvider).value;
     final upgrading = user?.isAnonymous ?? false;
 
     return Scaffold(
       appBar: AppBar(
-        leading: context.canPop() ? const CloseButton() : null,
         automaticallyImplyLeading: false,
+        actions: [
+          if (context.canPop())
+            CircleIconButton(icon: Icons.close_rounded, label: 'إغلاق', onPressed: () => context.pop()),
+          const SizedBox(width: AppSpacing.sm),
+        ],
       ),
       body: SafeArea(
         child: ListView(
@@ -99,7 +105,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
           children: [
             Center(
               child: Image.asset(
-                theme.brightness == Brightness.light ? 'assets/images/logo_ink.png' : 'assets/images/logo_paper.png',
+                !context.isDark ? 'assets/images/logo_ink.png' : 'assets/images/logo_paper.png',
                 width: 72,
                 height: 72,
               ),
@@ -108,7 +114,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             Text(
               upgrading ? 'احفظ ديوانك' : (_signUp ? 'أنشئ حسابك' : 'مرحباً بعودتك'),
               textAlign: TextAlign.center,
-              style: theme.textTheme.headlineMedium,
+              style: text.headlineMedium,
             ),
             const SizedBox(height: 6),
             Text(
@@ -116,21 +122,28 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                   ? 'اربط حساباً لتحتفظ بقصائدك وتستعيدها على أي جهاز.'
                   : 'سجّل الدخول لمزامنة بطاقاتك ومجموعاتك.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: text.bodyMedium?.copyWith(color: c.textSecondary),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.xxl),
+            SegmentedControl<bool>(
+              segments: const [(true, 'حساب جديد'), (false, 'لديّ حساب')],
+              selected: _signUp,
+              onChanged: (v) {
+                if (!_busy) setState(() => _signUp = v);
+              },
+            ),
+            const SizedBox(height: AppSpacing.xl),
             OutlinedButton.icon(
               onPressed: _busy ? null : () => _run(ref.read(authRepositoryProvider).signInWithGoogle),
               icon: const Icon(Icons.g_mobiledata, size: 28),
               label: const Text('المتابعة باستخدام Google'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             ),
             const SizedBox(height: 20),
             Row(children: [
               const Expanded(child: Divider()),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text('أو بالبريد الإلكتروني', style: theme.textTheme.bodySmall),
+                child: Text('أو بالبريد الإلكتروني', style: text.bodySmall),
               ),
               const Expanded(child: Divider()),
             ]),
@@ -187,17 +200,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _busy ? null : _submitEmail,
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               child: _busy
                   ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
                   : Text(_signUp ? 'إنشاء الحساب' : 'تسجيل الدخول'),
             ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: _busy ? null : () => setState(() => _signUp = !_signUp),
-              child: Text(_signUp ? 'لديك حساب؟ سجّل الدخول' : 'ليس لديك حساب؟ أنشئ واحداً'),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.xxl),
             Text.rich(
               TextSpan(
                 text: 'بالمتابعة فإنك توافق على ',
@@ -207,7 +214,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     baseline: TextBaseline.alphabetic,
                     child: GestureDetector(
                       onTap: () => Legal.open(Legal.terms),
-                      child: Text('الشروط', style: TextStyle(color: theme.colorScheme.primary, decoration: TextDecoration.underline)),
+                      child: Text('الشروط', style: TextStyle(color: c.accent, decoration: TextDecoration.underline)),
                     ),
                   ),
                   const TextSpan(text: ' و'),
@@ -216,21 +223,21 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                     baseline: TextBaseline.alphabetic,
                     child: GestureDetector(
                       onTap: () => Legal.open(Legal.privacy),
-                      child: Text('سياسة الخصوصية', style: TextStyle(color: theme.colorScheme.primary, decoration: TextDecoration.underline)),
+                      child: Text('سياسة الخصوصية', style: TextStyle(color: c.accent, decoration: TextDecoration.underline)),
                     ),
                   ),
                   const TextSpan(text: '.'),
                 ],
               ),
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: text.bodySmall?.copyWith(color: c.textSecondary),
             ),
             if (!context.canPop() && user == null) ...[
               const SizedBox(height: 12),
               Text(
                 'الدخول كضيف غير متاح حالياً، لذا يلزم حساب لاستخدام ديوانك.',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(color: BrandColors.goldText),
+                style: text.bodySmall?.copyWith(color: c.goldText),
               ),
             ],
           ],

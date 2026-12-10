@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
+import '../../../config/theme/app_tokens.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_fonts.dart';
 import '../../../core/constants/app_limits.dart';
 import '../../../core/constants/legal.dart';
 import '../../../shared/widgets/ui/ui.dart';
@@ -69,120 +71,154 @@ class _PaywallPageState extends ConsumerState<PaywallPage> {
     final service = ref.watch(purchasesServiceProvider);
     final isPro = ref.watch(isProProvider).value ?? false;
     final offering = ref.watch(_offeringProvider);
+    final canBuy = !isPro && service.isAvailable;
+    final packages = [...?offering.value?.availablePackages]..sort((a, b) => _rank(a).compareTo(_rank(b)));
+    final selected = packages.isEmpty
+        ? null
+        : packages.firstWhere((p) => p.identifier == _selected?.identifier, orElse: () => packages.first);
+    final muted = BrandColors.paper.withValues(alpha: 0.7);
 
     return Scaffold(
-      backgroundColor: BrandColors.ink,
+      backgroundColor: BrandColors.night,
       appBar: AppBar(
-        backgroundColor: BrandColors.ink,
+        backgroundColor: BrandColors.night,
         foregroundColor: BrandColors.paper,
-        leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => context.pop()),
+        automaticallyImplyLeading: false,
+        actions: [
+          IconButton(
+            tooltip: 'إغلاق',
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => context.pop(),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+        ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          children: [
-            Center(child: Image.asset('assets/images/logo_paper.png', width: 96, height: 96)),
-            const SizedBox(height: 8),
-            const Text(
-              'ديوانك برو',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontFamily: 'Amiri', fontSize: 34, fontWeight: FontWeight.w700, color: BrandColors.paper),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              widget.reason ?? 'كل بيت تحبّه، محفوظ بالجمال الذي يستحقه',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: BrandColors.gold, fontSize: 15, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 24),
-            for (final (icon, text) in _benefits)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Row(
-                  children: [
-                    Icon(icon, color: BrandColors.gold),
-                    const SizedBox(width: 14),
-                    Expanded(child: Text(text, style: const TextStyle(color: BrandColors.paper, fontSize: 15))),
-                  ],
-                ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, 0, AppSpacing.xxl, AppSpacing.xxl),
+        children: [
+          Center(child: Image.asset('assets/images/logo_paper.png', width: 80, height: 80)),
+          const SizedBox(height: AppSpacing.md),
+          const Text(
+            'ديوانك برو',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: AppFonts.display, fontSize: 34, fontWeight: FontWeight.w700, color: BrandColors.paper),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            widget.reason ?? 'كل بيت تحبّه، محفوظ بالجمال الذي يستحقه',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: BrandColors.gold, fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: AppSpacing.xxl),
+          for (final (icon, text) in _benefits)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: BrandColors.gold.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(AppRadii.control - 2),
+                    ),
+                    child: Icon(icon, color: BrandColors.gold, size: 20),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(child: Text(text, style: const TextStyle(color: BrandColors.paper, fontSize: 15, height: 1.5))),
+                ],
               ),
-            const SizedBox(height: 12),
-            if (isPro)
-              const _Note(text: 'اشتراكك في ديوانك برو مفعّل. شكراً لدعمك ✦')
-            else if (!service.isAvailable)
-              const _Note(text: 'الاشتراكات غير متاحة حالياً. ستتوفر قريباً.')
-            else
-              offering.when(
-                loading: () => const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator(color: BrandColors.gold)),
-                ),
-                error: (_, _) => const _Note(text: 'تعذّر تحميل الخطط. تحقّق من اتصالك وحاول مجدداً.'),
-                data: (o) {
-                  final packages = o?.availablePackages ?? const <Package>[];
-                  if (packages.isEmpty) return const _Note(text: 'لا توجد خطط متاحة حالياً.');
-                  final sorted = [...packages]..sort((a, b) => _rank(a).compareTo(_rank(b)));
-                  final selected = _selected ?? sorted.first;
-                  return Column(
+            ),
+          const SizedBox(height: AppSpacing.md),
+          if (isPro)
+            const _Note(text: 'اشتراكك في ديوانك برو مفعّل. شكراً لدعمك ✦')
+          else if (!service.isAvailable)
+            const _Note(text: 'الاشتراكات غير متاحة حالياً. ستتوفر قريباً.')
+          else
+            offering.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(AppSpacing.xxl),
+                child: Center(child: CircularProgressIndicator(color: BrandColors.gold)),
+              ),
+              error: (_, _) => const _Note(text: 'تعذّر تحميل الخطط. تحقّق من اتصالك وحاول مجدداً.'),
+              data: (_) => packages.isEmpty
+                  ? const _Note(text: 'لا توجد خطط متاحة حالياً.')
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final p in packages)
+                          _PlanTile(
+                            package: p,
+                            selected: p.identifier == selected!.identifier,
+                            badge: p.packageType == PackageType.annual && packages.length > 1 ? 'الأوفر' : null,
+                            onTap: () => setState(() => _selected = p),
+                          ),
+                      ],
+                    ),
+            ),
+          if (canBuy)
+            TextButton(
+              onPressed: _busy ? null : _restore,
+              style: TextButton.styleFrom(foregroundColor: BrandColors.paper),
+              child: const Text('استعادة المشتريات'),
+            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: muted),
+                onPressed: () => Legal.open(Legal.terms),
+                child: const Text('شروط الاستخدام', style: TextStyle(fontSize: 13)),
+              ),
+              Text('·', style: TextStyle(color: muted)),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: muted),
+                onPressed: () => Legal.open(Legal.privacy),
+                child: const Text('سياسة الخصوصية', style: TextStyle(fontSize: 13)),
+              ),
+            ],
+          ),
+          Text(
+            'الخطة المجانية: ${AppLimits.freeDailyExtractions} محاولات استخراج يومياً من الصور واللقطات والروابط.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: BrandColors.paper.withValues(alpha: 0.55), fontSize: 12),
+          ),
+        ],
+      ),
+      bottomNavigationBar: canBuy && selected != null
+          ? DecoratedBox(
+              decoration: const BoxDecoration(color: BrandColors.night),
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.sm, AppSpacing.xxl, 0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final p in sorted)
-                        _PlanTile(
-                          package: p,
-                          selected: p.identifier == selected.identifier,
-                          badge: p.packageType == PackageType.annual ? 'الأوفر' : null,
-                          onTap: () => setState(() => _selected = p),
-                        ),
-                      const SizedBox(height: 8),
                       FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: BrandColors.gold, foregroundColor: BrandColors.ink),
+                        style: FilledButton.styleFrom(backgroundColor: BrandColors.paper, foregroundColor: BrandColors.ink),
                         onPressed: _busy ? null : () => _purchase(selected),
                         child: _busy
-                            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                            ? const SizedBox.square(
+                                dimension: 22,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: BrandColors.ink),
+                              )
                             : Text(_ctaFor(selected)),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: AppSpacing.sm),
                       Text(
-                        'يتجدّد الاشتراك تلقائياً ما لم تُلغِه قبل 24 ساعة على الأقل من نهاية الفترة الحالية. '
-                        'يمكنك الإدارة أو الإلغاء في أي وقت من Google Play.',
+                        'يتجدّد تلقائياً ما لم تُلغِه قبل 24 ساعة من نهاية الفترة. الإلغاء في أي وقت من Google Play.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: BrandColors.paper.withValues(alpha: 0.7), fontSize: 11.5),
+                        style: TextStyle(color: BrandColors.paper.withValues(alpha: 0.6), fontSize: 11.5),
                       ),
                     ],
-                  );
-                },
-              ),
-            const SizedBox(height: 12),
-            if (!isPro && service.isAvailable)
-              TextButton(
-                onPressed: _busy ? null : _restore,
-                style: TextButton.styleFrom(foregroundColor: BrandColors.paper),
-                child: const Text('استعادة المشتريات'),
-              ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: BrandColors.paper.withValues(alpha: 0.8)),
-                  onPressed: () => Legal.open(Legal.terms),
-                  child: const Text('شروط الاستخدام'),
+                  ),
                 ),
-                Text('·', style: TextStyle(color: BrandColors.paper.withValues(alpha: 0.6))),
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: BrandColors.paper.withValues(alpha: 0.8)),
-                  onPressed: () => Legal.open(Legal.privacy),
-                  child: const Text('سياسة الخصوصية'),
-                ),
-              ],
-            ),
-            Text(
-              'الخطة المجانية: ${AppLimits.freeDailyExtractions} محاولات استخراج يومياً من الصور واللقطات والروابط.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: BrandColors.paper.withValues(alpha: 0.6), fontSize: 12),
-            ),
-          ],
-        ),
-      ),
+              ),
+            )
+          : null,
     );
   }
 
@@ -253,7 +289,17 @@ class _PlanTile extends StatelessWidget {
                   children: [
                     Row(children: [
                       Text(_title, style: const TextStyle(color: BrandColors.paper, fontWeight: FontWeight.w700, fontSize: 16)),
-                      if (badge != null) ...[const SizedBox(width: 8), const ProBadge(compact: false)],
+                      if (badge != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(color: BrandColors.gold, borderRadius: BorderRadius.circular(6)),
+                          child: Text(
+                            badge!,
+                            style: const TextStyle(color: BrandColors.ink, fontSize: 11, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ],
                     ]),
                     if (monthly != null)
                       Text(monthly, style: TextStyle(color: BrandColors.paper.withValues(alpha: 0.7), fontSize: 12)),
